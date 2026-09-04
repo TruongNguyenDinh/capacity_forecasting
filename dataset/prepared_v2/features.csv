@@ -1,0 +1,42 @@
+index,feature
+0,WTG01_Ambient WindSpeed Avg. (1)
+1,WTG02_Ambient WindSpeed Avg. (2)
+2,WTG03_Ambient WindSpeed Avg. (3)
+3,WTG04_Ambient WindSpeed Avg. (4)
+4,WTG05_Ambient WindSpeed Avg. (5)
+5,WTG06_Ambient WindSpeed Avg. (6)
+6,WTG07_Ambient WindSpeed Avg. (7)
+7,WTG01_Ambient Temp. Avg. (15)
+8,WTG02_Ambient Temp. Avg. (16)
+9,WTG03_Ambient Temp. Avg. (17)
+10,WTG04_Ambient Temp. Avg. (18)
+11,WTG05_Ambient Temp. Avg. (19)
+12,WTG06_Ambient Temp. Avg. (20)
+13,WTG07_Ambient Temp. Avg. (21)
+14,WTG01_Grid Production Power Avg. (22)
+15,WTG02_Grid Production Power Avg. (23)
+16,WTG03_Grid Production Power Avg. (24)
+17,WTG04_Grid Production Power Avg. (25)
+18,WTG05_Grid Production Power Avg. (26)
+19,WTG06_Grid Production Power Avg. (27)
+20,WTG07_Grid Production Power Avg. (28)
+21,WTG01_Ambient WindDir Absolute Avg. (8)_sin
+22,WTG01_Ambient WindDir Absolute Avg. (8)_cos
+23,WTG02_Ambient WindDir Absolute Avg. (9)_sin
+24,WTG02_Ambient WindDir Absolute Avg. (9)_cos
+25,WTG03_Ambient WindDir Absolute Avg. (10)_sin
+26,WTG03_Ambient WindDir Absolute Avg. (10)_cos
+27,WTG04_Ambient WindDir Absolute Avg. (11)_sin
+28,WTG04_Ambient WindDir Absolute Avg. (11)_cos
+29,WTG05_Ambient WindDir Absolute Avg. (12)_sin
+30,WTG05_Ambient WindDir Absolute Avg. (12)_cos
+31,WTG06_Ambient WindDir Absolute Avg. (13)_sin
+32,WTG06_Ambient WindDir Absolute Avg. (13)_cos
+33,WTG07_Ambient WindDir Absolute Avg. (14)_sin
+34,WTG07_Ambient WindDir Absolute Avg. (14)_cos
+35,PlantPower
+36,PlantPower_delta_1
+37,PlantPower_delta_3
+38,WindSpeedMean
+39,WindSpeedStd
+40,WindSpeedDelta
