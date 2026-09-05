@@ -4,3 +4,6 @@
 ***.npz
 ***.pth
 ***.pkl
+***.ckpt
+***.yaml
+**/lightning_logs/
