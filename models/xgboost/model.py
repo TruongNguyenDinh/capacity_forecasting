@@ -1,8 +1,13 @@
 from xgboost import XGBRegressor
 
 
-def create_model():
-    model = XGBRegressor(
+def create_model(**overrides):
+    """Create a CPU-default XGBoost regressor for a prepared horizon table.
+
+    Set ``early_stopping_rounds`` here and provide an ``eval_set`` at fit time
+    when using early stopping. Fitting is intentionally kept outside this factory.
+    """
+    parameters = dict(
         n_estimators=2000,
         learning_rate=0.03,
         max_depth=8,
@@ -11,10 +16,9 @@ def create_model():
         colsample_bytree=0.9,
         objective="reg:squarederror",
         tree_method="hist",
-        device="cuda",
+        device="cpu",
         eval_metric="mae",
-        early_stopping_rounds=100,
-        random_state=42
+        random_state=42,
     )
-
-    return model
+    parameters.update(overrides)
+    return XGBRegressor(**parameters)

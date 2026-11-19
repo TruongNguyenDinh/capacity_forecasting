@@ -1,0 +1,24 @@
+[Unit]
+Description=Wind farm forecasting dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=winddash
+Group=winddash
+WorkingDirectory=/opt/wind-dashboard/web
+EnvironmentFile=/etc/wind-dashboard.env
+ExecStart=/usr/bin/node backend/server.mjs
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/wind-dashboard
+
+[Install]
+WantedBy=multi-user.target

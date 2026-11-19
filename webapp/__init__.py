@@ -1,0 +1,1 @@
+"""Local forecasting dashboard package."""

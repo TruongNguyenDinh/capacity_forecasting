@@ -1,8 +1,10 @@
 numpy
 pandas
+xlrd>=2.0.1
 scikit-learn
 matplotlib
 seaborn
+streamlit>=1.37.0
 
 xgboost
 

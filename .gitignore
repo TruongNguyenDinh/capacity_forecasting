@@ -7,3 +7,13 @@
 ***.ckpt
 ***.yaml
 **/lightning_logs/
+/logs/web_forecast_log.csv
+/logs/scada_history.sqlite3
+/logs/scada_history.sqlite3-shm
+/logs/scada_history.sqlite3-wal
+/web/node_modules/
+/web/frontend/dist/
+/web/.env
+/logs/*.sqlite3*
+/logs/react-dashboard.log*
+/models/xgboost_*/model.json

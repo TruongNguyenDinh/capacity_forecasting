@@ -8,17 +8,17 @@ from pytorch_forecasting.metrics import MAE, QuantileLoss
 
 def build_tft(
     training,
-    hidden_size: int = 64,
+    hidden_size: int = 32,
     attention_head_size: int = 4,
-    hidden_continuous_size: int = 32,
+    hidden_continuous_size: int = 16,
     lstm_layers: int = 1,
-    dropout: float = 0.2,
-    learning_rate: float = 1e-3,
-    weight_decay: float = 1e-4,
+    dropout: float = 0.35,
+    learning_rate: float = 5e-4,
+    weight_decay: float = 1e-3,
     optimizer: str = "adam",
     loss: str = "mae",
     quantiles: Optional[List[float]] = None,
-    reduce_on_plateau_patience: int = 10,
+    reduce_on_plateau_patience: int = 4,
 ) -> TemporalFusionTransformer:
     """
     Build a TemporalFusionTransformer from a pytorch_forecasting TimeSeriesDataSet.
@@ -40,12 +40,12 @@ def build_tft(
         Only used when loss="quantile". Defaults to QuantileLoss's
         standard set (0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98) if omitted.
     weight_decay : float
-        L2 regularization. With 35 input features, some regularization
-        helps prevent overfitting; default changed from 0.0 -> 1e-4.
+        L2 regularization used to reduce overfitting on the shared multi-turbine
+        dataset.
     reduce_on_plateau_patience : int
         Epochs to wait before reducing LR on a validation plateau.
-        Default raised from 3 -> 10 so it doesn't fire many times before
-        EarlyStopping (patience=30 in the training script) ever kicks in.
+        Reduce after a short validation plateau so the scheduler can make
+        progress before the training script's early stopping takes effect.
 
     Raises
     ------

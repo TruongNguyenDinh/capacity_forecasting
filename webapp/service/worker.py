@@ -1,0 +1,516 @@
+"""Persistent JSON-lines worker. Node owns scheduling and HTTP connections."""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import pandas as pd
+
+from webapp.live_forecast import ROOT, forecast_10m, forecast_lstm_10m, lstm_resources
+from webapp.providers.scada import (
+    fetch_logger_history, fetch_scada_snapshot, record_history,
+    record_snapshot, load_history, contiguous_history,
+)
+from webapp.service import store
+from webapp.service import auth_store
+
+MODEL_DIR = ROOT / 'models/lstm_10m'
+INFERENCE_LOCK = threading.Lock()
+SYNC_LOCK = threading.Lock()
+OUTPUT_LOCK = threading.Lock()
+
+
+def model_version(model_dir=MODEL_DIR):
+    digest = hashlib.sha256()
+    for name in ('best_model.pt', 'feature_scaler.joblib', 'target_scaler.joblib'):
+        digest.update((model_dir / name).read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def current_version(model_dir=MODEL_DIR):
+    try:
+        return model_version(model_dir)
+    except FileNotFoundError:
+        return 'missing'
+
+
+def version_for_horizon(horizon):
+    if horizon in ('1h', '1d', '1w'):
+        from webapp.service.tft_live import model_version
+        return model_version(horizon)
+    return current_version()
+
+
+def sync():
+    with SYNC_LOCK:
+        store.state(last_attempt=store.wire_time(store.local_time()))
+        latest_rows = store.latest_complete()
+        latest = pd.Timestamp(latest_rows[0]['timestamp']) if latest_rows else None
+        sheet_error = None
+        source_timestamp = None
+        try:
+            snapshot = fetch_scada_snapshot(timeout=20)
+            source_timestamp = snapshot.timestamp
+            if latest is None or snapshot.timestamp > latest:
+                record_snapshot(snapshot, path=store.DB_PATH)
+            store.state(last_success=store.wire_time(store.local_time()), sync_error=None,
+                        scada_source_timestamp=store.wire_time(snapshot.timestamp))
+        except Exception as error:
+            sheet_error = f'SCADA Sheet: {error}'
+            store.state(sync_error=sheet_error)
+        latest_rows = store.latest_complete()
+        return {'ok': sheet_error is None,
+                'latest': store.wire_time(latest_rows[0]['timestamp']) if latest_rows else None,
+                'source_timestamp': store.wire_time(source_timestamp),
+                'error': sheet_error}
+
+
+def bootstrap(params):
+    """Import cloud history once per Node startup; realtime sync is separate."""
+    store.state(history_bootstrap_last_attempt=store.wire_time(store.local_time()))
+    try:
+        frame = fetch_logger_history(timeout=25, mask_invalid_power=False)
+        if frame.empty:
+            raise ValueError('Cloud export is empty')
+        preserve = params.get('preserve_timestamp')
+        if preserve:
+            frame = frame.loc[frame.timestamp.ne(store.local_time(preserve))]
+        imported = record_history(frame, path=store.DB_PATH) if not frame.empty else 0
+        store.state(history_bootstrapped_at=store.wire_time(store.local_time()),
+                    history_bootstrap_error=None)
+        return {'ok': True, 'rows': imported}
+    except Exception as error:
+        store.state(history_bootstrap_error=str(error))
+        return {'ok': False, 'error': str(error)}
+
+
+def input_window(data, origin, required, keep_high_power=False):
+    source = data.loc[data.timestamp.le(origin)].copy()
+    source['active_power_kw'] = source.active_power_kw.clip(lower=0) if keep_high_power else source.active_power_kw.clip(0, 3100)
+    window, available = contiguous_history(source, required)
+    if (window.empty or len(window) != 16 * required
+            or not window.groupby('turbine').timestamp.max().eq(origin).all()):
+        return None, available
+    if not np.isfinite(window.select_dtypes(include='number').to_numpy()).all():
+        return None, available
+    return window, available
+
+
+def replay_daily_forecasts(data, daily_origin, model_version):
+    """Fill up to five previous daily targets as hindsight forecasts."""
+    from webapp.service import tft_live
+
+    created = 0
+    for days_back in range(1, 6):
+        past_origin = daily_origin - pd.Timedelta(days=days_back)
+        if store.has_prediction(model_version, past_origin, '1d'):
+            continue
+        past_data = data.loc[data.timestamp.lt(past_origin + pd.Timedelta(days=1))]
+        try:
+            past_window = tft_live.complete_daily_history(past_data)
+        except ValueError:
+            break
+        if (len(past_window) != 7 * 16
+                or pd.Timestamp(past_window.timestamp.max()).normalize() != past_origin):
+            continue
+        result = tft_live.forecast_1d(past_window)
+        store.save_prediction(model_version, result, 'replay', horizon='1d')
+        created += 1
+    return created
+
+
+def replay_weekly_forecasts(data, daily_origin, model_version, max_new=1):
+    """Backfill daily lead-one points using weather runs available before origin."""
+    from webapp.providers.weather import fetch_weekly_weather
+    from webapp.service import tft_live
+
+    created = 0
+    for days_back in range(1, 15):
+        past_origin = daily_origin - pd.Timedelta(days=days_back)
+        if (store.has_prediction(model_version, past_origin, '1w', steps=7)
+                or store.has_prediction(model_version, past_origin, '1w', steps=7, kind='replay')):
+            continue
+        past_data = data.loc[data.timestamp.lt(past_origin + pd.Timedelta(days=1))]
+        if len(past_data) < 7 * 144 * 16:
+            break
+        try:
+            past_window = tft_live.complete_daily_history(past_data)
+        except ValueError:
+            break
+        if (len(past_window) != 7 * 16
+                or pd.Timestamp(past_window.timestamp.max()).normalize() != past_origin):
+            continue
+        weather, _ = fetch_weekly_weather(past_origin, archive=True)
+        result = tft_live.forecast_1w(past_window, weather)
+        store.save_prediction(model_version, result, 'replay', horizon='1w')
+        created += 1
+        if created >= max_new:
+            break
+    return created
+
+
+def infer():
+    with INFERENCE_LOCK:
+        try:
+            rows = store.latest_complete()
+            if not rows:
+                return store.state(inference_status='waiting_data')
+            origin = store.local_time(rows[0]['timestamp'])
+            age = (store.local_time() - origin).total_seconds()
+            if age < -60:
+                return store.state(inference_status='future_timestamp', inference_error='SCADA timestamp is ahead of server clock')
+            if age > 20 * 60:
+                return store.state(inference_status='stale', inference_error=None)
+            models = [(MODEL_DIR, model_version(), False)]
+            required = max(145, lstm_resources(MODEL_DIR)[-1])
+            data = load_history(store.DB_PATH, start=origin-pd.Timedelta(days=22), end=origin)
+            window, available = input_window(data, origin, required)
+            store.state(available_points=available, required_points=required)
+            if window is None:
+                store.state(inference_status='waiting_history', inference_error=None)
+            else:
+                for model_dir, version, keep_high_power in models:
+                    model_window, _ = input_window(data, origin, required, keep_high_power=keep_high_power)
+                    if not store.has_prediction(version, origin, '10m'):
+                        result = (forecast_lstm_10m(model_window, model_dir=model_dir, keep_high_power=True)
+                                  if keep_high_power else forecast_10m('LSTM', model_window))
+                        store.save_prediction(version, result, 'live')
+                store.state(inference_status='ready', inference_error=None, forecast_origin=store.wire_time(origin))
+                # A bounded startup replay fills the comparison plot. It is explicitly
+                # labelled and is not reported as a forecast issued in the past.
+                for past_origin in pd.date_range(origin-pd.Timedelta(hours=2), origin-pd.Timedelta(minutes=10), freq='10min'):
+                    for model_dir, version, keep_high_power in models:
+                        if store.has_prediction(version, past_origin, '10m'):
+                            continue
+                        replay_window, _ = input_window(data, past_origin, required, keep_high_power=keep_high_power)
+                        if replay_window is not None:
+                            result = (forecast_lstm_10m(replay_window, model_dir=model_dir, keep_high_power=True)
+                                      if keep_high_power else forecast_10m('LSTM', replay_window))
+                            store.save_prediction(version, result, 'replay')
+
+            from webapp.service import tft_live
+            one_hour_version = tft_live.model_version('1h')
+            one_hour_window, one_hour_available = input_window(data, origin, 144)
+            if one_hour_version == 'missing':
+                store.state(tft_1h_status='model_missing', tft_1h_available=one_hour_available)
+            elif one_hour_window is None:
+                store.state(tft_1h_status='waiting_history', tft_1h_available=one_hour_available,
+                            tft_1h_required=144)
+            else:
+                try:
+                    if not store.has_prediction(one_hour_version, origin, '1h', steps=6):
+                        result = tft_live.forecast_1h(one_hour_window)
+                        store.save_prediction(one_hour_version, result, 'live', horizon='1h')
+                    replay_error = None
+                    for past_origin in pd.date_range(
+                        origin-pd.Timedelta(hours=2), origin-pd.Timedelta(minutes=10), freq='10min'
+                    ):
+                        steps = min(6, int((origin-past_origin) / pd.Timedelta(minutes=10)))
+                        if store.has_prediction(one_hour_version, past_origin, '1h',
+                                                steps=steps, kind='replay'):
+                            continue
+                        replay_window, _ = input_window(data, past_origin, 144)
+                        if replay_window is None:
+                            continue
+                        replay = tft_live.forecast_1h(replay_window)
+                        replay = replay[replay.target_timestamp.le(origin)]
+                        if len(replay) == 16 * steps:
+                            store.save_prediction(one_hour_version, replay, 'replay', horizon='1h')
+                    one_hour_records = store.predictions_for_origin(one_hour_version, origin, '1h')
+                    store.state(tft_1h_status='ready', tft_1h_available=one_hour_available,
+                                tft_1h_required=144, tft_1h_error=None,
+                                tft_1h_replay_error=replay_error,
+                                tft_1h_generated_at=store.wire_time(one_hour_records[0]['generated_at'])
+                                if one_hour_records else None)
+                except Exception as error:
+                    store.state(tft_1h_status='error', tft_1h_error=str(error)[:500])
+
+            daily = tft_live.complete_daily_history(data)
+            daily_days = int(daily.timestamp.nunique()) if not daily.empty else 0
+            one_day_version = tft_live.model_version('1d')
+            if one_day_version == 'missing':
+                store.state(tft_1d_status='model_missing', tft_1d_complete_days=daily_days)
+            elif daily_days < 7:
+                store.state(tft_1d_status='waiting_history', tft_1d_complete_days=daily_days,
+                            tft_1d_required_days=7)
+            else:
+                daily_origin = pd.Timestamp(daily.timestamp.max()).normalize()
+                try:
+                    if not store.has_prediction(one_day_version, daily_origin, '1d'):
+                        result = tft_live.forecast_1d(daily)
+                        store.save_prediction(one_day_version, result, 'live', horizon='1d')
+                    one_day_records = store.predictions_for_origin(one_day_version, daily_origin, '1d')
+                    replay_error = None
+                    try:
+                        replay_daily_forecasts(data, daily_origin, one_day_version)
+                    except Exception as error:
+                        replay_error = str(error)[:500]
+                    store.state(tft_1d_status='ready', tft_1d_complete_days=daily_days,
+                                tft_1d_required_days=7, tft_1d_error=None,
+                                tft_1d_replay_error=replay_error,
+                                tft_1d_generated_at=store.wire_time(one_day_records[0]['generated_at'])
+                                if one_day_records else None)
+                except Exception as error:
+                    store.state(tft_1d_status='error', tft_1d_error=str(error)[:500])
+            one_week_version = tft_live.model_version('1w')
+            if one_week_version == 'missing':
+                store.state(tft_1w_status='model_missing', tft_1w_complete_days=daily_days)
+            elif daily_days < 7:
+                store.state(tft_1w_status='waiting_history', tft_1w_complete_days=daily_days,
+                            tft_1w_required_days=7)
+            else:
+                daily_origin = pd.Timestamp(daily.timestamp.max()).normalize()
+                try:
+                    if not store.has_prediction(one_week_version, daily_origin, '1w', steps=7):
+                        from webapp.providers.weather import fetch_weekly_weather
+                        future_weather, weather_info = fetch_weekly_weather(daily_origin)
+                        result = tft_live.forecast_1w(daily, future_weather)
+                        store.save_prediction(one_week_version, result, 'live', horizon='1w')
+                        store.state(tft_1w_weather_source=weather_info['provider'],
+                                    tft_1w_weather_fetched_at=weather_info['fetched_at'])
+                    one_week_records = store.predictions_for_origin(one_week_version, daily_origin, '1w')
+                    replay_error = None
+                    try:
+                        replay_weekly_forecasts(data, daily_origin, one_week_version)
+                    except Exception as error:
+                        replay_error = str(error)[:500]
+                    store.state(tft_1w_status='ready', tft_1w_complete_days=daily_days,
+                                tft_1w_required_days=7, tft_1w_error=None,
+                        tft_1w_replay_error=replay_error,
+                                tft_1w_generated_at=store.wire_time(one_week_records[0]['generated_at'])
+                                if one_week_records else None)
+                except Exception as error:
+                    store.state(tft_1w_status='error', tft_1w_error=str(error)[:500])
+            return store.state()
+        except Exception as error:
+            return store.state(inference_status='error', inference_error=str(error))
+
+
+def snapshot():
+    rows = store.latest_complete()
+    status = store.state()
+    version = current_version()
+    one_hour_version = version_for_horizon('1h')
+    one_day_version = version_for_horizon('1d')
+    one_week_version = version_for_horizon('1w')
+    payload = {'status': status, 'bounds': store.bounds(), 'server_time': store.wire_time(store.local_time()),
+               'horizons': [{'id':'10m','model':'LSTM','active':version != 'missing',
+                             'experiment_active':False},
+                            {'id':'1h','model':'TFT','active':one_hour_version != 'missing',
+                             'status':status.get('tft_1h_status','waiting_data')},
+                            {'id':'1d','model':'TFT','active':one_day_version != 'missing',
+                             'status':status.get('tft_1d_status','waiting_data')},
+                            {'id':'1w','model':'TFT','active':one_week_version != 'missing',
+                             'status':status.get('tft_1w_status','waiting_data')}], 'turbines': []}
+    if not rows:
+        return payload
+    origin = store.local_time(rows[0]['timestamp'])
+    next_time = origin+pd.Timedelta(minutes=10)
+    predictions = store.predictions(version, origin, next_time)
+    matched = {r['turbine']: r for r in predictions if store.local_time(r['target']) == origin}
+    following = {r['turbine']: r for r in predictions if store.local_time(r['origin']) == origin}
+    one_hour_rows = store.predictions_for_origin(one_hour_version, origin, '1h') if one_hour_version != 'missing' else []
+    one_hour_future = {r['turbine']:r for r in one_hour_rows if store.local_time(r['target']) == origin+pd.Timedelta(hours=1)}
+    one_hour_past = store.predictions(one_hour_version, origin, origin, '1h') if one_hour_version != 'missing' else []
+    one_hour_matched = {r['turbine']:r for r in one_hour_past}
+    daily_actual_rows = store.latest_complete_daily()
+    daily_origin = store.local_time(daily_actual_rows[0]['timestamp']) if daily_actual_rows else None
+    daily_forecast_rows = store.predictions_for_origin(one_day_version, daily_origin, '1d') if daily_origin and one_day_version != 'missing' else []
+    daily_future = {r['turbine']:r for r in daily_forecast_rows}
+    daily_matched_rows = store.predictions(one_day_version, daily_origin, daily_origin, '1d') if daily_origin and one_day_version != 'missing' else []
+    daily_matched = {r['turbine']:r for r in daily_matched_rows}
+    weekly_forecast_rows = store.predictions_for_origin(one_week_version, daily_origin, '1w') if daily_origin and one_week_version != 'missing' else []
+    weekly_future = {}
+    for forecast in weekly_forecast_rows:
+        weekly_future.setdefault(forecast['turbine'], []).append(forecast['power'])
+    weekly_matched_rows = store.predictions(one_week_version, daily_origin, daily_origin, '1w') if daily_origin and one_week_version != 'missing' else []
+    weekly_matched = {r['turbine']:r for r in weekly_matched_rows}
+    daily_actual = {r['turbine']:r for r in daily_actual_rows}
+    for row in rows:
+        previous, future = matched.get(row['turbine']), following.get(row['turbine'])
+        payload['turbines'].append({**row, 'timestamp':store.wire_time(row['timestamp']),
+            'matched_power_kw': previous['power'] if previous else None,
+            'matched_kind': previous['kind'] if previous else None,
+            'forecast_power_kw': future['power'] if future else None,
+            'matched_1h_power_kw':one_hour_matched.get(row['turbine'],{}).get('power'),
+            'forecast_1h_power_kw':one_hour_future.get(row['turbine'],{}).get('power'),
+            'daily_active_power_kw':daily_actual.get(row['turbine'],{}).get('active_power_kw'),
+            'matched_1d_power_kw':daily_matched.get(row['turbine'],{}).get('power'),
+            'matched_1d_kind':daily_matched.get(row['turbine'],{}).get('kind'),
+            'forecast_1d_power_kw':daily_future.get(row['turbine'],{}).get('power'),
+            'matched_1w_power_kw':weekly_matched.get(row['turbine'],{}).get('power'),
+            'matched_1w_kind':weekly_matched.get(row['turbine'],{}).get('kind'),
+            'forecast_1w_mean_power_kw':sum(weekly_future[row['turbine']])/7
+            if len(weekly_future.get(row['turbine'],[])) == 7 else None})
+    payload.update(origin=store.wire_time(origin), target=store.wire_time(next_time),
+                   age_seconds=max(0,(store.local_time()-origin).total_seconds()), model_version=version,
+                   generated_at=store.wire_time(next(iter(following.values()))['generated_at']) if following else None,
+                   targets={'10m':store.wire_time(origin+pd.Timedelta(minutes=10)),
+                            '1h':store.wire_time(origin+pd.Timedelta(hours=1)),
+                            '1d':store.wire_time(daily_origin+pd.Timedelta(days=1)) if daily_origin else None,
+                            '1w':store.wire_time(daily_origin+pd.Timedelta(days=7)) if daily_origin else None},
+                   daily_origin=store.wire_time(daily_origin) if daily_origin else None)
+    return payload
+
+
+def history(params, measurements=None, forecasts=None, experiment_forecasts=None):
+    horizon = params.get('horizon','10m')
+    if horizon not in ('10m','1h','1d','1w'):
+        raise ValueError('Unknown forecast horizon')
+    start, end = store.time_range(params['start'], params['end'], 21 if horizon == '1w' else 7)
+    turbine = int(params.get('turbine',0))
+    if turbine not in range(17):
+        raise ValueError('Turbine must be 0 (farm) or 1..16')
+    measurements = store.measurements(start,end) if measurements is None else measurements
+    forecasts = store.predictions(version_for_horizon(horizon),start,end,horizon) if forecasts is None else forecasts
+    experiment_forecasts = []
+    if params.get('turbine_series') == '1':
+        maximum = pd.Timedelta(days=21 if horizon == '1w' else 7) if horizon in ('1d', '1w') else pd.Timedelta(hours=1)
+        if end-start > maximum:
+            raise ValueError('Turbine history range is too long')
+        return {'turbines': {str(t): history(
+            {**params, 'turbine_series':'0', 'turbine':t}, measurements, forecasts, experiment_forecasts)['points']
+            for t in range(1,17)}}
+    actual_groups, forecast_groups, experiment_groups = {}, {}, {}
+    if horizon in ('1d', '1w') and measurements:
+        daily_frame = pd.DataFrame(measurements)
+        daily_frame['timestamp'] = pd.to_datetime(daily_frame['timestamp'])
+        daily_frame['day'] = daily_frame.timestamp.dt.normalize()
+        daily = daily_frame.groupby(['day','turbine'],as_index=False).agg(
+            active_power_kw=('active_power_kw','mean'), sample_count=('active_power_kw','count'))
+        daily = daily[daily.sample_count.eq(144)]
+        for row in daily.itertuples(index=False):
+            if not turbine or int(row.turbine) == turbine:
+                actual_groups.setdefault(pd.Timestamp(row.day).isoformat(),[]).append(
+                    {'turbine':int(row.turbine),'active_power_kw':float(row.active_power_kw)})
+    else:
+        for row in measurements:
+            if not turbine or row['turbine'] == turbine:
+                actual_groups.setdefault(row['timestamp'],[]).append(row)
+    for row in forecasts:
+        if not turbine or row['turbine'] == turbine:
+            forecast_groups.setdefault(row['target'],[]).append(row)
+    for row in experiment_forecasts:
+        if not turbine or row['turbine'] == turbine:
+            experiment_groups.setdefault(row['target'],[]).append(row)
+    # Insert explicit empty slots so charts never bridge missing SCADA intervals.
+    cadence = '1D' if horizon in ('1d', '1w') else '10min'
+    stamps = {t.isoformat() for t in pd.date_range(start.ceil(cadence),end.floor(cadence),freq=cadence)}
+    stamps.update(actual_groups)
+    stamps.update(forecast_groups)
+    stamps.update(experiment_groups)
+    count = 1 if turbine else 16
+    points = []
+    errors, percentages = [], []
+    for timestamp in sorted(stamps):
+        observed, predicted = actual_groups.get(timestamp,[]), forecast_groups.get(timestamp,[])
+        experiment_predicted = experiment_groups.get(timestamp,[])
+        actual = sum(r['active_power_kw'] for r in observed) if len(observed)==count else None
+        power = sum(r['power'] for r in predicted) if len(predicted)==count else None
+        experiment_power = sum(r['power'] for r in experiment_predicted) if len(experiment_predicted)==count else None
+        kind = ('replay' if any(r['kind']=='replay' for r in predicted) else 'live') if power is not None else None
+        experiment_kind = ('replay' if any(r['kind']=='replay' for r in experiment_predicted) else 'live') if experiment_power is not None else None
+        points.append({'timestamp':store.wire_time(timestamp), 'actual':actual, 'predicted':power, 'kind':kind,
+                       'experiment_predicted':experiment_power, 'experiment_kind':experiment_kind})
+        # Live and backfilled replay predictions are both comparable when
+        # actual SCADA exists for their target timestamp.
+        if actual is not None and power is not None:
+            errors.append(abs(power-actual))
+            if abs(actual)>1e-9:
+                percentages.append(abs(power-actual)/abs(actual)*100)
+    experiment_errors, experiment_percentages = [], []
+    for point in points:
+        if point['actual'] is not None and point['experiment_predicted'] is not None:
+            experiment_errors.append(abs(point['experiment_predicted']-point['actual']))
+            if abs(point['actual']) > 1e-9:
+                experiment_percentages.append(abs(point['experiment_predicted']-point['actual'])/abs(point['actual'])*100)
+    return {'points':points, 'metrics':{'count':len(errors),
+            'mae':sum(errors)/len(errors) if errors else None,
+            'mape':sum(percentages)/len(percentages) if percentages else None,
+            'experiment_count':len(experiment_errors),
+            'experiment_mae':sum(experiment_errors)/len(experiment_errors) if experiment_errors else None,
+            'experiment_mape':sum(experiment_percentages)/len(experiment_percentages) if experiment_percentages else None}}
+
+
+def export(params):
+    import csv
+    import io
+    kind = params.get('kind','scada')
+    if kind not in ('scada','forecasts'):
+        raise ValueError('Unknown export kind')
+    horizon = params.get('horizon','10m')
+    start,end = store.time_range(params['start'],params['end'],21 if horizon == '1w' else 7)
+    if kind == 'scada':
+        rows = store.measurements(start,end)
+    else:
+        rows = [dict(row, model_name='LSTM chính' if horizon == '10m' else f'TFT {horizon}') for row in
+                store.predictions(version_for_horizon(horizon),start,end,horizon)]
+    turbine = int(params.get('turbine',0))
+    if turbine not in range(17):
+        raise ValueError('Invalid turbine')
+    if turbine:
+        rows = [row for row in rows if row['turbine']==turbine]
+    for row in rows:
+        for key in ('timestamp','origin','target','generated_at'):
+            if key in row:
+                row[key] = store.wire_time(row[key])
+    buffer = io.StringIO()
+    if rows:
+        writer = csv.DictWriter(buffer,fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return buffer.getvalue()
+
+
+def log(params):
+    start, end = params.get('start'), params.get('end')
+    turbine = int(params.get('turbine', 0))
+    horizon = params.get('horizon', '10m')
+    limit, offset = int(params.get('limit', 100)), int(params.get('offset', 0))
+    if not 1 <= limit <= 20000 or offset < 0:
+        raise ValueError('Invalid pagination values')
+    if params.get('view', 'measurements') == 'forecasts':
+        return store.log_forecast_records(version_for_horizon(horizon), start, end, turbine, horizon, limit, offset)
+    return store.log_records(version_for_horizon(horizon), start, end, turbine, horizon, limit, offset)
+
+
+def handle(message):
+    request_id = message.get('id')
+    try:
+        method = message.get('method')
+        if method in ('snapshot','sync','infer'):
+            result = globals()[method]()
+        elif method in ('history','export','log','bootstrap'):
+            result = globals()[method](message.get('params',{}))
+        elif method == 'auth':
+            params = message.get('params', {})
+            result = auth_store.dispatch(params.get('action', ''), params)
+        else:
+            raise ValueError('Unknown worker method')
+        response = {'id':request_id,'result':result}
+        encoded = json.dumps(response,ensure_ascii=False,allow_nan=False)
+    except Exception as error:
+        encoded = json.dumps({'id':request_id,'error':str(error)},ensure_ascii=False)
+    with OUTPUT_LOCK:
+        print(encoded,flush=True)
+
+
+def main():
+    store.initialize()
+    auth_store.initialize()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for line in sys.stdin:
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue
+            pool.submit(handle,message)
+
+
+if __name__ == '__main__':
+    main()

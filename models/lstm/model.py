@@ -6,10 +6,11 @@ class LSTMModel(nn.Module):
 
     def __init__(
         self,
-        input_size=35,
+        input_size=11,
         hidden_size=128,
         num_layers=2,
-        dropout=0.2
+        dropout=0.2,
+        output_size=1,
     ):
         super().__init__()
 
@@ -23,6 +24,7 @@ class LSTMModel(nn.Module):
             batch_first=True,
             dropout=dropout if num_layers > 1 else 0
         )
+        self.output_size = output_size
 
         # ====================================================
         # Attention
@@ -40,7 +42,7 @@ class LSTMModel(nn.Module):
             nn.Linear(hidden_size, 64),
             nn.ReLU(),
             nn.Dropout(dropout),
-            nn.Linear(64, 1)
+            nn.Linear(64, output_size)
         )
 
     def forward(self, x):
@@ -84,4 +86,13 @@ class LSTMModel(nn.Module):
         # ====================================================
         y = self.fc(context)
 
-        return y.squeeze(-1)
+        return y.squeeze(-1) if self.output_size == 1 else y
+
+
+def build_lstm(horizon, **model_kwargs):
+    """Build an LSTM whose output width matches a configured forecast horizon."""
+    from preprocessing.forecasting_data import BASE_FEATURES, get_horizon
+
+    model_kwargs.setdefault("input_size", len(BASE_FEATURES))
+    model_kwargs.setdefault("output_size", get_horizon(horizon).prediction_length)
+    return LSTMModel(**model_kwargs)

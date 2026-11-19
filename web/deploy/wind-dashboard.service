@@ -1,0 +1,26 @@
+# Example only: adjust paths to the actual checkout, Python and Node binaries.
+# sudo cp web/deploy/wind-dashboard.service /etc/systemd/system/
+# sudo systemctl daemon-reload
+# sudo systemctl enable --now wind-dashboard
+# journalctl -u wind-dashboard -f
+[Unit]
+Description=Wind farm forecast dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=j4vis
+WorkingDirectory=/home/j4vis/projects/capacity_forecasting/web
+Environment=PORT=8502
+Environment=AUTH_DB=/home/j4vis/projects/capacity_forecasting/logs/auth.sqlite3
+Environment=PYTHON_BIN=/home/j4vis/projects/capacity_forecasting/.venv/bin/python
+EnvironmentFile=-/etc/wind-dashboard/auth.env
+ExecStart=/home/j4vis/.nvm/versions/node/v24.22.0/bin/node backend/server.mjs
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
