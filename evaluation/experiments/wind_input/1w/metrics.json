@@ -1,0 +1,171 @@
+{
+  "experiment": "two-stage future wind speed input; all validation wind is model-predicted",
+  "horizon": "1w",
+  "cutoff": "2025-11-07T00:00:00",
+  "train_power_rows_total": 84232,
+  "train_power_rows_with_out_of_fold_wind": 61766,
+  "validation_power_rows_total": 37632,
+  "validation_rows_scored": 35329,
+  "wind_features": [
+    "wind_speed_m_s",
+    "temperature_c",
+    "wind_direction_sin",
+    "wind_direction_cos",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "dayofyear_sin",
+    "dayofyear_cos",
+    "forecast_lead_minutes",
+    "wind_speed_lag_1",
+    "wind_speed_lag_2",
+    "wind_speed_lag_3",
+    "wind_speed_lag_7",
+    "wind_speed_lag_14",
+    "wind_speed_lag_30",
+    "wind_speed_mean_3",
+    "wind_speed_mean_7",
+    "wind_speed_mean_14",
+    "wind_speed_mean_30",
+    "wind_direction_sin_lag_1",
+    "wind_direction_sin_lag_3",
+    "wind_direction_sin_lag_7",
+    "wind_direction_sin_lag_14",
+    "wind_direction_cos_lag_1",
+    "wind_direction_cos_lag_3",
+    "wind_direction_cos_lag_7",
+    "wind_direction_cos_lag_14",
+    "turbine_1",
+    "turbine_2",
+    "turbine_3",
+    "turbine_4",
+    "turbine_5",
+    "turbine_6",
+    "turbine_7",
+    "turbine_8",
+    "turbine_9",
+    "turbine_10",
+    "turbine_11",
+    "turbine_12",
+    "turbine_13",
+    "turbine_14",
+    "turbine_15",
+    "turbine_16"
+  ],
+  "wind_forecast_metrics_m_s": {
+    "predicted_wind": {
+      "mae": 1.5961402654647827,
+      "rmse": 2.0237415924745856
+    },
+    "origin_persistence": {
+      "mae": 1.8592841625213623,
+      "rmse": 2.480499507683319
+    },
+    "origin_persistence_samples": 32355,
+    "samples": 35329
+  },
+  "power_metrics_kw": {
+    "baseline_without_future_wind": {
+      "mae": 596.5408325195312,
+      "rmse": 739.507775483125
+    },
+    "with_out_of_fold_predicted_wind": {
+      "mae": 601.0668334960938,
+      "rmse": 747.3601875936395
+    },
+    "samples": 35329,
+    "mae_change_percent": 0.758707657520552
+  },
+  "power_metrics_by_lead": {
+    "1": {
+      "target_days_ahead": 1,
+      "samples": 5047,
+      "baseline": {
+        "mae": 485.27264404296875,
+        "rmse": 612.3392391068859
+      },
+      "with_predicted_wind": {
+        "mae": 489.8069152832031,
+        "rmse": 617.8935233921779
+      }
+    },
+    "2": {
+      "target_days_ahead": 2,
+      "samples": 5047,
+      "baseline": {
+        "mae": 575.4749755859375,
+        "rmse": 709.6127905414332
+      },
+      "with_predicted_wind": {
+        "mae": 575.1859741210938,
+        "rmse": 709.9681110796456
+      }
+    },
+    "3": {
+      "target_days_ahead": 3,
+      "samples": 5047,
+      "baseline": {
+        "mae": 608.2850341796875,
+        "rmse": 742.8934142930599
+      },
+      "with_predicted_wind": {
+        "mae": 612.3414306640625,
+        "rmse": 753.1130808185449
+      }
+    },
+    "4": {
+      "target_days_ahead": 4,
+      "samples": 5047,
+      "baseline": {
+        "mae": 621.3707275390625,
+        "rmse": 760.5963531992511
+      },
+      "with_predicted_wind": {
+        "mae": 629.0280151367188,
+        "rmse": 775.1374071737217
+      }
+    },
+    "5": {
+      "target_days_ahead": 5,
+      "samples": 5047,
+      "baseline": {
+        "mae": 624.35546875,
+        "rmse": 770.6727985987309
+      },
+      "with_predicted_wind": {
+        "mae": 632.6158447265625,
+        "rmse": 785.6746304928014
+      }
+    },
+    "6": {
+      "target_days_ahead": 6,
+      "samples": 5047,
+      "baseline": {
+        "mae": 627.5086669921875,
+        "rmse": 778.605925677425
+      },
+      "with_predicted_wind": {
+        "mae": 633.0033569335938,
+        "rmse": 786.7333967107281
+      }
+    },
+    "7": {
+      "target_days_ahead": 7,
+      "samples": 5047,
+      "baseline": {
+        "mae": 633.5184326171875,
+        "rmse": 786.7855489267707
+      },
+      "with_predicted_wind": {
+        "mae": 635.4859619140625,
+        "rmse": 787.2310254937873
+      }
+    }
+  },
+  "limitations": [
+    "Historical data contain measured weather, not archived weather forecast runs.",
+    "Wind model evaluation is causal rolling-origin validation but forecasts measured turbine wind from prior daily measurements.",
+    "Results are offline validation results, not independent final test-set results."
+  ]
+}

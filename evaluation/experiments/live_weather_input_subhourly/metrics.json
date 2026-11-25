@@ -1,0 +1,967 @@
+{
+  "experiment": "1-hour power profile recalculated at every 10-minute SCADA origin",
+  "logger": "http://54.224.71.217",
+  "live_data": {
+    "start": "2026-11-04T20:40:00",
+    "end": "2026-11-21T14:00:00",
+    "source_rows": 38544,
+    "source_timestamps": 2409,
+    "turbines": 16
+  },
+  "training_period": {
+    "start": "2026-10-01T00:00:00",
+    "end": "2026-11-04T20:40:00",
+    "early_stop_start": "2026-10-13T21:10:00",
+    "train_rows": 216000,
+    "model_fit_rows": 172800,
+    "early_stop_rows": 43200
+  },
+  "archive_metadata": {
+    "archive": "Open-Meteo Single Runs API, GFS Global",
+    "run_selection": "latest 00/06/12/18 UTC run available at least 6h before origin",
+    "unique_runs": 145,
+    "first_run_utc": "2026-09-27T06:00",
+    "last_run_utc": "2026-11-21T00:00",
+    "fallback_runs": {
+      "2026-10-15T12:00": "2026-10-15T06:00",
+      "2026-11-16T06:00": "2026-11-16T00:00",
+      "2026-11-20T00:00": "2026-11-19T18:00"
+    },
+    "hourly_to_10min": "linear interpolation of the archived hourly forecast"
+  },
+  "common_test_rows": 215118,
+  "metrics_kw": {
+    "baseline_current_measurements": {
+      "mae_kw": 949.4696044921875,
+      "rmse_kw": 1196.6083319114905
+    },
+    "archived_forecast_wind_speed": {
+      "mae_kw": 887.724853515625,
+      "rmse_kw": 1110.4623474030986
+    },
+    "archived_forecast_weather": {
+      "mae_kw": 671.538330078125,
+      "rmse_kw": 841.7974444603642
+    },
+    "archived_weather_with_changes": {
+      "mae_kw": 625.8997802734375,
+      "rmse_kw": 764.1184872125526
+    },
+    "oracle_actual_future_weather_upper_bound": {
+      "mae_kw": 397.92877197265625,
+      "rmse_kw": 513.0094723784348
+    }
+  },
+  "mae_change_percent_vs_baseline": {
+    "baseline_current_measurements": 0.0,
+    "archived_forecast_wind_speed": -6.50307821171231,
+    "archived_forecast_weather": -29.272266652781443,
+    "archived_weather_with_changes": -34.07900818392259,
+    "oracle_actual_future_weather_upper_bound": -58.089361672037555
+  },
+  "forecast_wind_metrics_m_s": {
+    "gfs_forecast": {
+      "mae_m_s": 1.63664710521698,
+      "rmse_m_s": 2.1025155894895597
+    },
+    "origin_persistence": {
+      "mae_m_s": 0.7084354758262634,
+      "rmse_m_s": 1.0112667767956722
+    },
+    "gfs_forecast_samples": 215118,
+    "origin_persistence_samples": 215118
+  },
+  "metrics_on_wind_change_events_kw": {
+    "all_common_test_rows": {
+      "samples": 215118,
+      "by_lead_minutes": {
+        "10": {
+          "samples": 35893,
+          "baseline_current_measurements": {
+            "mae_kw": 863.0446166992188,
+            "rmse_kw": 1118.9650910551231
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 832.0390014648438,
+            "rmse_kw": 1066.1614558780486
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 624.656494140625,
+            "rmse_kw": 807.7573506319828
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 568.8475341796875,
+            "rmse_kw": 704.42177085181
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 388.05584716796875,
+            "rmse_kw": 504.798722264627
+          }
+        },
+        "20": {
+          "samples": 35877,
+          "baseline_current_measurements": {
+            "mae_kw": 922.77734375,
+            "rmse_kw": 1174.984840327738
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 861.4298706054688,
+            "rmse_kw": 1085.4243985649116
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 647.0752563476562,
+            "rmse_kw": 817.5959806041124
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 603.732177734375,
+            "rmse_kw": 740.6977284965845
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 392.4443054199219,
+            "rmse_kw": 507.7102704791385
+          }
+        },
+        "30": {
+          "samples": 35861,
+          "baseline_current_measurements": {
+            "mae_kw": 959.5888671875,
+            "rmse_kw": 1207.7627560907813
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 889.31298828125,
+            "rmse_kw": 1112.4118504402945
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 669.9664916992188,
+            "rmse_kw": 837.8507847463055
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 627.8992309570312,
+            "rmse_kw": 766.0773867567167
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 398.38812255859375,
+            "rmse_kw": 513.0434009418697
+          }
+        },
+        "40": {
+          "samples": 35845,
+          "baseline_current_measurements": {
+            "mae_kw": 973.435302734375,
+            "rmse_kw": 1216.611071789173
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 904.8814086914062,
+            "rmse_kw": 1124.8588244753205
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 685.3970336914062,
+            "rmse_kw": 852.0297823433169
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 642.9525756835938,
+            "rmse_kw": 780.9407788046415
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 399.96978759765625,
+            "rmse_kw": 514.2970627468137
+          }
+        },
+        "50": {
+          "samples": 35829,
+          "baseline_current_measurements": {
+            "mae_kw": 983.1983032226562,
+            "rmse_kw": 1223.0258582711979
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 915.6799926757812,
+            "rmse_kw": 1132.7288951907249
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 697.4451293945312,
+            "rmse_kw": 863.0245506357279
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 652.654296875,
+            "rmse_kw": 790.464657653965
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 402.9034118652344,
+            "rmse_kw": 517.4213104424672
+          }
+        },
+        "60": {
+          "samples": 35813,
+          "baseline_current_measurements": {
+            "mae_kw": 994.9630737304688,
+            "rmse_kw": 1234.6321820688136
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 923.1473388671875,
+            "rmse_kw": 1139.4421332388933
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 704.81640625,
+            "rmse_kw": 870.7565675893579
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 659.4498291015625,
+            "rmse_kw": 798.1572135237518
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 405.8382873535156,
+            "rmse_kw": 520.6399007471479
+          }
+        }
+      },
+      "baseline_current_measurements": {
+        "mae_kw": 949.4696044921875,
+        "rmse_kw": 1196.6083319114905
+      },
+      "archived_forecast_wind_speed": {
+        "mae_kw": 887.724853515625,
+        "rmse_kw": 1110.4623474030986
+      },
+      "archived_forecast_weather": {
+        "mae_kw": 671.538330078125,
+        "rmse_kw": 841.7974444603642
+      },
+      "archived_weather_with_changes": {
+        "mae_kw": 625.8997802734375,
+        "rmse_kw": 764.1184872125526
+      },
+      "oracle_actual_future_weather_upper_bound": {
+        "mae_kw": 397.92877197265625,
+        "rmse_kw": 513.0094723784348
+      }
+    },
+    "wind_rise_at_least_1_5_m_s": {
+      "samples": 10895,
+      "by_lead_minutes": {
+        "10": {
+          "samples": 706,
+          "baseline_current_measurements": {
+            "mae_kw": 1266.8780517578125,
+            "rmse_kw": 1432.4588999339562
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1220.410400390625,
+            "rmse_kw": 1371.7372652953627
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 943.168212890625,
+            "rmse_kw": 1070.0558396644542
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 887.5787963867188,
+            "rmse_kw": 1005.8750854355624
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 621.8653564453125,
+            "rmse_kw": 758.4046578179751
+          }
+        },
+        "20": {
+          "samples": 1276,
+          "baseline_current_measurements": {
+            "mae_kw": 1365.1795654296875,
+            "rmse_kw": 1517.2139763395273
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1268.64013671875,
+            "rmse_kw": 1406.8108437170933
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 984.3953857421875,
+            "rmse_kw": 1091.1831881036292
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 933.2515869140625,
+            "rmse_kw": 1032.3096676869784
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 570.6907348632812,
+            "rmse_kw": 678.7291893678951
+          }
+        },
+        "30": {
+          "samples": 1756,
+          "baseline_current_measurements": {
+            "mae_kw": 1312.5845947265625,
+            "rmse_kw": 1486.1059013408162
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1210.7352294921875,
+            "rmse_kw": 1380.6598965712012
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 947.53759765625,
+            "rmse_kw": 1076.6601134991488
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 890.3341674804688,
+            "rmse_kw": 1014.6812923277929
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 546.65478515625,
+            "rmse_kw": 653.4522505508723
+          }
+        },
+        "40": {
+          "samples": 2036,
+          "baseline_current_measurements": {
+            "mae_kw": 1365.9425048828125,
+            "rmse_kw": 1522.7757549948055
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1274.36181640625,
+            "rmse_kw": 1421.170600244742
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 987.6346435546875,
+            "rmse_kw": 1103.3156280049693
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 933.2284545898438,
+            "rmse_kw": 1045.0921610078224
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 538.5082397460938,
+            "rmse_kw": 640.8576284948164
+          }
+        },
+        "50": {
+          "samples": 2459,
+          "baseline_current_measurements": {
+            "mae_kw": 1359.5250244140625,
+            "rmse_kw": 1523.9174846427873
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1279.5531005859375,
+            "rmse_kw": 1432.9548143608715
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 1010.9845581054688,
+            "rmse_kw": 1135.6017677865775
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 947.909423828125,
+            "rmse_kw": 1073.6794796399902
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 540.7094116210938,
+            "rmse_kw": 641.7793867443859
+          }
+        },
+        "60": {
+          "samples": 2662,
+          "baseline_current_measurements": {
+            "mae_kw": 1353.4306640625,
+            "rmse_kw": 1520.2796617727936
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1269.6070556640625,
+            "rmse_kw": 1423.5071127324936
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 1011.4900512695312,
+            "rmse_kw": 1140.7893648697818
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 954.1976928710938,
+            "rmse_kw": 1082.3865413982196
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 535.365478515625,
+            "rmse_kw": 637.0
+          }
+        }
+      },
+      "baseline_current_measurements": {
+        "mae_kw": 1346.328369140625,
+        "rmse_kw": 1510.2039597352405
+      },
+      "archived_forecast_wind_speed": {
+        "mae_kw": 1259.9505615234375,
+        "rmse_kw": 1413.1328228443354
+      },
+      "archived_forecast_weather": {
+        "mae_kw": 989.0098266601562,
+        "rmse_kw": 1112.2047360985296
+      },
+      "archived_weather_with_changes": {
+        "mae_kw": 931.7965087890625,
+        "rmse_kw": 1052.0723596787439
+      },
+      "oracle_actual_future_weather_upper_bound": {
+        "mae_kw": 548.7208862304688,
+        "rmse_kw": 654.9041914662022
+      }
+    },
+    "absolute_wind_change_at_least_1_5_m_s": {
+      "samples": 22283,
+      "by_lead_minutes": {
+        "10": {
+          "samples": 1327,
+          "baseline_current_measurements": {
+            "mae_kw": 1209.8447265625,
+            "rmse_kw": 1387.5308555127701
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1167.80908203125,
+            "rmse_kw": 1330.4603996361561
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 891.2921752929688,
+            "rmse_kw": 1033.4170261806219
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 818.0120849609375,
+            "rmse_kw": 941.8050156481436
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 575.9070434570312,
+            "rmse_kw": 720.0620632973244
+          }
+        },
+        "20": {
+          "samples": 2552,
+          "baseline_current_measurements": {
+            "mae_kw": 1205.1190185546875,
+            "rmse_kw": 1387.1263911410524
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1129.2412109375,
+            "rmse_kw": 1292.614501698012
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 882.7529296875,
+            "rmse_kw": 1006.3171095633821
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 821.9075927734375,
+            "rmse_kw": 932.2208697513696
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 483.3037414550781,
+            "rmse_kw": 595.0663303363752
+          }
+        },
+        "30": {
+          "samples": 3620,
+          "baseline_current_measurements": {
+            "mae_kw": 1151.7640380859375,
+            "rmse_kw": 1348.2785784102632
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1063.61279296875,
+            "rmse_kw": 1246.553398374895
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 854.0637817382812,
+            "rmse_kw": 994.6280711904325
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 793.640625,
+            "rmse_kw": 926.5239810711863
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 464.3299865722656,
+            "rmse_kw": 588.0335343328644
+          }
+        },
+        "40": {
+          "samples": 4235,
+          "baseline_current_measurements": {
+            "mae_kw": 1158.5162353515625,
+            "rmse_kw": 1348.7488646890495
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1077.4012451171875,
+            "rmse_kw": 1254.1835989997637
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 867.7298583984375,
+            "rmse_kw": 1003.1120949325654
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 812.8203125,
+            "rmse_kw": 942.6356997801431
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 453.7709655761719,
+            "rmse_kw": 575.2449478265759
+          }
+        },
+        "50": {
+          "samples": 5089,
+          "baseline_current_measurements": {
+            "mae_kw": 1134.20556640625,
+            "rmse_kw": 1329.0627806841933
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1062.89453125,
+            "rmse_kw": 1243.8536891451502
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 875.6719360351562,
+            "rmse_kw": 1021.8534630757974
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 820.0416870117188,
+            "rmse_kw": 964.1086232888906
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 457.1304626464844,
+            "rmse_kw": 586.1271726340624
+          }
+        },
+        "60": {
+          "samples": 5460,
+          "baseline_current_measurements": {
+            "mae_kw": 1153.5584716796875,
+            "rmse_kw": 1345.8681677638415
+          },
+          "archived_forecast_wind_speed": {
+            "mae_kw": 1072.97265625,
+            "rmse_kw": 1250.1014458834932
+          },
+          "archived_forecast_weather": {
+            "mae_kw": 880.8457641601562,
+            "rmse_kw": 1025.0314019580082
+          },
+          "archived_weather_with_changes": {
+            "mae_kw": 824.2701416015625,
+            "rmse_kw": 965.5553130194044
+          },
+          "oracle_actual_future_weather_upper_bound": {
+            "mae_kw": 449.9451599121094,
+            "rmse_kw": 568.0681077124467
+          }
+        }
+      },
+      "baseline_current_measurements": {
+        "mae_kw": 1159.04638671875,
+        "rmse_kw": 1350.3039472652074
+      },
+      "archived_forecast_wind_speed": {
+        "mae_kw": 1082.0841064453125,
+        "rmse_kw": 1258.7408390927817
+      },
+      "archived_forecast_weather": {
+        "mae_kw": 873.6610717773438,
+        "rmse_kw": 1013.6337787879802
+      },
+      "archived_weather_with_changes": {
+        "mae_kw": 815.5091552734375,
+        "rmse_kw": 949.4246613080998
+      },
+      "oracle_actual_future_weather_upper_bound": {
+        "mae_kw": 465.9718933105469,
+        "rmse_kw": 589.9381323494863
+      }
+    }
+  },
+  "model_fit": {
+    "baseline_current_measurements": {
+      "best_rounds": 150,
+      "train_rows": 216000,
+      "early_stopping_rows": 172800,
+      "test_rows": 215454,
+      "features": [
+        "active_power_kw",
+        "temperature_c",
+        "wind_speed_m_s",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "dayofyear_sin",
+        "dayofyear_cos",
+        "forecast_lead_minutes",
+        "turbine_1",
+        "turbine_2",
+        "turbine_3",
+        "turbine_4",
+        "turbine_5",
+        "turbine_6",
+        "turbine_7",
+        "turbine_8",
+        "turbine_9",
+        "turbine_10",
+        "turbine_11",
+        "turbine_12",
+        "turbine_13",
+        "turbine_14",
+        "turbine_15",
+        "turbine_16",
+        "active_power_kw_lag_1",
+        "active_power_kw_lag_2",
+        "active_power_kw_lag_3",
+        "active_power_kw_lag_6",
+        "active_power_kw_lag_12",
+        "active_power_kw_lag_24",
+        "active_power_kw_lag_72",
+        "active_power_kw_lag_144",
+        "wind_speed_m_s_lag_1",
+        "wind_speed_m_s_lag_2",
+        "wind_speed_m_s_lag_3",
+        "wind_speed_m_s_lag_6",
+        "wind_speed_m_s_lag_12",
+        "wind_speed_m_s_lag_24",
+        "wind_speed_m_s_lag_72",
+        "wind_speed_m_s_lag_144",
+        "temperature_c_lag_1",
+        "temperature_c_lag_2",
+        "temperature_c_lag_3",
+        "temperature_c_lag_6",
+        "temperature_c_lag_12",
+        "temperature_c_lag_24",
+        "temperature_c_lag_72",
+        "temperature_c_lag_144",
+        "power_rolling_mean_3",
+        "power_rolling_mean_6",
+        "power_rolling_mean_12",
+        "power_rolling_mean_24",
+        "power_rolling_mean_72",
+        "power_rolling_mean_144",
+        "future_hour_sin",
+        "future_hour_cos",
+        "future_weekday_sin",
+        "future_weekday_cos",
+        "future_dayofyear_sin",
+        "future_dayofyear_cos"
+      ],
+      "common_test_rows": 215454
+    },
+    "archived_forecast_wind_speed": {
+      "best_rounds": 121,
+      "train_rows": 216000,
+      "early_stopping_rows": 172800,
+      "test_rows": 215454,
+      "features": [
+        "active_power_kw",
+        "temperature_c",
+        "wind_speed_m_s",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "dayofyear_sin",
+        "dayofyear_cos",
+        "forecast_lead_minutes",
+        "turbine_1",
+        "turbine_2",
+        "turbine_3",
+        "turbine_4",
+        "turbine_5",
+        "turbine_6",
+        "turbine_7",
+        "turbine_8",
+        "turbine_9",
+        "turbine_10",
+        "turbine_11",
+        "turbine_12",
+        "turbine_13",
+        "turbine_14",
+        "turbine_15",
+        "turbine_16",
+        "active_power_kw_lag_1",
+        "active_power_kw_lag_2",
+        "active_power_kw_lag_3",
+        "active_power_kw_lag_6",
+        "active_power_kw_lag_12",
+        "active_power_kw_lag_24",
+        "active_power_kw_lag_72",
+        "active_power_kw_lag_144",
+        "wind_speed_m_s_lag_1",
+        "wind_speed_m_s_lag_2",
+        "wind_speed_m_s_lag_3",
+        "wind_speed_m_s_lag_6",
+        "wind_speed_m_s_lag_12",
+        "wind_speed_m_s_lag_24",
+        "wind_speed_m_s_lag_72",
+        "wind_speed_m_s_lag_144",
+        "temperature_c_lag_1",
+        "temperature_c_lag_2",
+        "temperature_c_lag_3",
+        "temperature_c_lag_6",
+        "temperature_c_lag_12",
+        "temperature_c_lag_24",
+        "temperature_c_lag_72",
+        "temperature_c_lag_144",
+        "power_rolling_mean_3",
+        "power_rolling_mean_6",
+        "power_rolling_mean_12",
+        "power_rolling_mean_24",
+        "power_rolling_mean_72",
+        "power_rolling_mean_144",
+        "future_hour_sin",
+        "future_hour_cos",
+        "future_weekday_sin",
+        "future_weekday_cos",
+        "future_dayofyear_sin",
+        "future_dayofyear_cos",
+        "forecast_wind_speed_100m"
+      ],
+      "common_test_rows": 215454
+    },
+    "archived_forecast_weather": {
+      "best_rounds": 131,
+      "train_rows": 216000,
+      "early_stopping_rows": 172800,
+      "test_rows": 215454,
+      "features": [
+        "active_power_kw",
+        "temperature_c",
+        "wind_speed_m_s",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "dayofyear_sin",
+        "dayofyear_cos",
+        "forecast_lead_minutes",
+        "turbine_1",
+        "turbine_2",
+        "turbine_3",
+        "turbine_4",
+        "turbine_5",
+        "turbine_6",
+        "turbine_7",
+        "turbine_8",
+        "turbine_9",
+        "turbine_10",
+        "turbine_11",
+        "turbine_12",
+        "turbine_13",
+        "turbine_14",
+        "turbine_15",
+        "turbine_16",
+        "active_power_kw_lag_1",
+        "active_power_kw_lag_2",
+        "active_power_kw_lag_3",
+        "active_power_kw_lag_6",
+        "active_power_kw_lag_12",
+        "active_power_kw_lag_24",
+        "active_power_kw_lag_72",
+        "active_power_kw_lag_144",
+        "wind_speed_m_s_lag_1",
+        "wind_speed_m_s_lag_2",
+        "wind_speed_m_s_lag_3",
+        "wind_speed_m_s_lag_6",
+        "wind_speed_m_s_lag_12",
+        "wind_speed_m_s_lag_24",
+        "wind_speed_m_s_lag_72",
+        "wind_speed_m_s_lag_144",
+        "temperature_c_lag_1",
+        "temperature_c_lag_2",
+        "temperature_c_lag_3",
+        "temperature_c_lag_6",
+        "temperature_c_lag_12",
+        "temperature_c_lag_24",
+        "temperature_c_lag_72",
+        "temperature_c_lag_144",
+        "power_rolling_mean_3",
+        "power_rolling_mean_6",
+        "power_rolling_mean_12",
+        "power_rolling_mean_24",
+        "power_rolling_mean_72",
+        "power_rolling_mean_144",
+        "future_hour_sin",
+        "future_hour_cos",
+        "future_weekday_sin",
+        "future_weekday_cos",
+        "future_dayofyear_sin",
+        "future_dayofyear_cos",
+        "forecast_temperature_2m",
+        "forecast_wind_speed_100m",
+        "forecast_wind_direction_sin",
+        "forecast_wind_direction_cos",
+        "forecast_wind_gusts_10m"
+      ],
+      "common_test_rows": 215454
+    },
+    "archived_weather_with_changes": {
+      "best_rounds": 198,
+      "train_rows": 215664,
+      "early_stopping_rows": 172464,
+      "test_rows": 215118,
+      "features": [
+        "active_power_kw",
+        "temperature_c",
+        "wind_speed_m_s",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "dayofyear_sin",
+        "dayofyear_cos",
+        "forecast_lead_minutes",
+        "turbine_1",
+        "turbine_2",
+        "turbine_3",
+        "turbine_4",
+        "turbine_5",
+        "turbine_6",
+        "turbine_7",
+        "turbine_8",
+        "turbine_9",
+        "turbine_10",
+        "turbine_11",
+        "turbine_12",
+        "turbine_13",
+        "turbine_14",
+        "turbine_15",
+        "turbine_16",
+        "active_power_kw_lag_1",
+        "active_power_kw_lag_2",
+        "active_power_kw_lag_3",
+        "active_power_kw_lag_6",
+        "active_power_kw_lag_12",
+        "active_power_kw_lag_24",
+        "active_power_kw_lag_72",
+        "active_power_kw_lag_144",
+        "wind_speed_m_s_lag_1",
+        "wind_speed_m_s_lag_2",
+        "wind_speed_m_s_lag_3",
+        "wind_speed_m_s_lag_6",
+        "wind_speed_m_s_lag_12",
+        "wind_speed_m_s_lag_24",
+        "wind_speed_m_s_lag_72",
+        "wind_speed_m_s_lag_144",
+        "temperature_c_lag_1",
+        "temperature_c_lag_2",
+        "temperature_c_lag_3",
+        "temperature_c_lag_6",
+        "temperature_c_lag_12",
+        "temperature_c_lag_24",
+        "temperature_c_lag_72",
+        "temperature_c_lag_144",
+        "power_rolling_mean_3",
+        "power_rolling_mean_6",
+        "power_rolling_mean_12",
+        "power_rolling_mean_24",
+        "power_rolling_mean_72",
+        "power_rolling_mean_144",
+        "future_hour_sin",
+        "future_hour_cos",
+        "future_weekday_sin",
+        "future_weekday_cos",
+        "future_dayofyear_sin",
+        "future_dayofyear_cos",
+        "forecast_temperature_2m",
+        "forecast_wind_speed_100m",
+        "forecast_wind_direction_sin",
+        "forecast_wind_direction_cos",
+        "forecast_wind_gusts_10m",
+        "forecast_minus_current_wind_m_s",
+        "forecast_minus_current_temperature_c",
+        "forecast_direction_change_sin",
+        "forecast_direction_change_cos"
+      ],
+      "common_test_rows": 215118
+    },
+    "oracle_actual_future_weather_upper_bound": {
+      "best_rounds": 212,
+      "train_rows": 216000,
+      "early_stopping_rows": 172800,
+      "test_rows": 215454,
+      "features": [
+        "active_power_kw",
+        "temperature_c",
+        "wind_speed_m_s",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "dayofyear_sin",
+        "dayofyear_cos",
+        "forecast_lead_minutes",
+        "turbine_1",
+        "turbine_2",
+        "turbine_3",
+        "turbine_4",
+        "turbine_5",
+        "turbine_6",
+        "turbine_7",
+        "turbine_8",
+        "turbine_9",
+        "turbine_10",
+        "turbine_11",
+        "turbine_12",
+        "turbine_13",
+        "turbine_14",
+        "turbine_15",
+        "turbine_16",
+        "active_power_kw_lag_1",
+        "active_power_kw_lag_2",
+        "active_power_kw_lag_3",
+        "active_power_kw_lag_6",
+        "active_power_kw_lag_12",
+        "active_power_kw_lag_24",
+        "active_power_kw_lag_72",
+        "active_power_kw_lag_144",
+        "wind_speed_m_s_lag_1",
+        "wind_speed_m_s_lag_2",
+        "wind_speed_m_s_lag_3",
+        "wind_speed_m_s_lag_6",
+        "wind_speed_m_s_lag_12",
+        "wind_speed_m_s_lag_24",
+        "wind_speed_m_s_lag_72",
+        "wind_speed_m_s_lag_144",
+        "temperature_c_lag_1",
+        "temperature_c_lag_2",
+        "temperature_c_lag_3",
+        "temperature_c_lag_6",
+        "temperature_c_lag_12",
+        "temperature_c_lag_24",
+        "temperature_c_lag_72",
+        "temperature_c_lag_144",
+        "power_rolling_mean_3",
+        "power_rolling_mean_6",
+        "power_rolling_mean_12",
+        "power_rolling_mean_24",
+        "power_rolling_mean_72",
+        "power_rolling_mean_144",
+        "future_hour_sin",
+        "future_hour_cos",
+        "future_weekday_sin",
+        "future_weekday_cos",
+        "future_dayofyear_sin",
+        "future_dayofyear_cos",
+        "actual_future_temperature_c",
+        "actual_future_wind_speed_m_s",
+        "actual_future_wind_direction_sin",
+        "actual_future_wind_direction_cos"
+      ],
+      "common_test_rows": 215454
+    }
+  },
+  "known_limits": [
+    "The archive uses GFS Global forecasts at a roughly 25 km grid; the wind farm and turbine row are much smaller.",
+    "The public SCADA logger provides one site-average wind value copied to all 16 turbine rows.",
+    "Hourly weather forecasts are linearly interpolated to the 10-minute power target times.",
+    "The perfect-future-weather model is an unattainable upper-bound diagnostic, not a deployable forecast.",
+    "Results cover one short live period and should be confirmed on additional months."
+  ],
+  "forecast_origin_cadence_minutes": 10,
+  "forecast_leads_minutes": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60
+  ]
+}

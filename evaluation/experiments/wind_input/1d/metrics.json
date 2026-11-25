@@ -1,0 +1,99 @@
+{
+  "experiment": "two-stage future wind speed input; all validation wind is model-predicted",
+  "horizon": "1d",
+  "cutoff": "2025-11-07T00:00:00",
+  "train_power_rows_total": 12075,
+  "train_power_rows_with_out_of_fold_wind": 8838,
+  "validation_power_rows_total": 5376,
+  "validation_rows_scored": 5047,
+  "wind_features": [
+    "wind_speed_m_s",
+    "temperature_c",
+    "wind_direction_sin",
+    "wind_direction_cos",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "dayofyear_sin",
+    "dayofyear_cos",
+    "forecast_lead_minutes",
+    "wind_speed_lag_1",
+    "wind_speed_lag_2",
+    "wind_speed_lag_3",
+    "wind_speed_lag_7",
+    "wind_speed_lag_14",
+    "wind_speed_lag_30",
+    "wind_speed_mean_3",
+    "wind_speed_mean_7",
+    "wind_speed_mean_14",
+    "wind_speed_mean_30",
+    "wind_direction_sin_lag_1",
+    "wind_direction_sin_lag_3",
+    "wind_direction_sin_lag_7",
+    "wind_direction_sin_lag_14",
+    "wind_direction_cos_lag_1",
+    "wind_direction_cos_lag_3",
+    "wind_direction_cos_lag_7",
+    "wind_direction_cos_lag_14",
+    "turbine_1",
+    "turbine_2",
+    "turbine_3",
+    "turbine_4",
+    "turbine_5",
+    "turbine_6",
+    "turbine_7",
+    "turbine_8",
+    "turbine_9",
+    "turbine_10",
+    "turbine_11",
+    "turbine_12",
+    "turbine_13",
+    "turbine_14",
+    "turbine_15",
+    "turbine_16"
+  ],
+  "wind_forecast_metrics_m_s": {
+    "predicted_wind": {
+      "mae": 1.1082683801651,
+      "rmse": 1.4434191700443986
+    },
+    "origin_persistence": {
+      "mae": 1.1074131727218628,
+      "rmse": 1.484300310363922
+    },
+    "origin_persistence_samples": 4686,
+    "samples": 5047
+  },
+  "power_metrics_kw": {
+    "baseline_without_future_wind": {
+      "mae": 387.44927978515625,
+      "rmse": 505.1222160279629
+    },
+    "with_out_of_fold_predicted_wind": {
+      "mae": 385.243896484375,
+      "rmse": 501.05583833042
+    },
+    "samples": 5047,
+    "mae_change_percent": -0.5692056782255817
+  },
+  "power_metrics_by_lead": {
+    "1": {
+      "target_days_ahead": 1,
+      "samples": 5047,
+      "baseline": {
+        "mae": 387.44927978515625,
+        "rmse": 505.1222160279629
+      },
+      "with_predicted_wind": {
+        "mae": 385.243896484375,
+        "rmse": 501.05583833042
+      }
+    }
+  },
+  "limitations": [
+    "Historical data contain measured weather, not archived weather forecast runs.",
+    "Wind model evaluation is causal rolling-origin validation but forecasts measured turbine wind from prior daily measurements.",
+    "Results are offline validation results, not independent final test-set results."
+  ]
+}

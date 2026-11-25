@@ -32,6 +32,7 @@ def make_xgboost_table(
     data: pd.DataFrame | None = None,
     data_path=DEFAULT_DATA_PATH,
     include_future_observed_weather: bool = False,
+    hourly_origins_only: bool = True,
 ) -> XGBoostTable:
     """Build one supervised row per turbine, forecast origin and future lead.
 
@@ -72,7 +73,7 @@ def make_xgboost_table(
 
     # The 1h model predicts six 10-minute-spaced leads but uses hourly origins
     # to keep the training table bounded. Lags were computed at 10-minute cadence.
-    if horizon == "1h":
+    if horizon == "1h" and hourly_origins_only:
         panel = panel.loc[pd.to_datetime(panel["timestamp"]).dt.minute.eq(0)].copy()
 
     output_frames: list[pd.DataFrame] = []
