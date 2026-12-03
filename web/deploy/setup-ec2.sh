@@ -33,13 +33,7 @@ if [[ ! -f "${APP_ROOT}/.venv/bin/python" ]]; then
   python3 -m venv "${APP_ROOT}/.venv"
 fi
 "${APP_ROOT}/.venv/bin/python" -m pip install --upgrade pip
-"${APP_ROOT}/.venv/bin/python" -m pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
 "${APP_ROOT}/.venv/bin/python" -m pip install -r "${APP_ROOT}/web/deploy/requirements-ec2.txt"
-
-# Training checkpoints may pickle TorchMetrics objects with their original
-# CUDA device. map_location moves tensors, but not the Metric._device field.
-# Normalize those runtime-only metric devices before loading on CPU.
-"${APP_ROOT}/.venv/bin/python" "${APP_ROOT}/web/deploy/prepare-cpu-checkpoints.py"
 
 cd "${APP_ROOT}/web"
 npm ci --omit=dev

@@ -1,7 +1,6 @@
+# Runtime inference only (no training, no PyTorch). Python 3.10+.
 numpy==2.2.6
 pandas==2.3.3
-scipy==1.15.3
+xgboost-cpu==3.2.0
+# XGBoost's XGBRegressor wrapper (used to load the models) requires scikit-learn.
 scikit-learn==1.7.2
-joblib==1.5.3
-lightning==2.6.5
-pytorch-forecasting==1.8.0

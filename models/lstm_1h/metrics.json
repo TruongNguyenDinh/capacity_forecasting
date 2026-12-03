@@ -1,0 +1,10 @@
+{
+  "model": "lstm",
+  "horizon": "1h",
+  "training_cutoff": "2025-11-08T05:00:00",
+  "encoder_length": 144,
+  "best_validation_mae_kw": 210.3611297607422,
+  "best_validation_rmse_kw": 371.7970086283643,
+  "device": "cuda",
+  "seed": 42
+}

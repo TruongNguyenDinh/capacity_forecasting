@@ -75,7 +75,9 @@ test('isolated server serves UI, validates bounded API and publishes SSE without
   assert.match(legacyCsv.headers.get('content-type'),/text\/csv/);
   params.set('turbine','17');
   assert.equal((await fetch(address+'/api/history?'+params)).status,400);
-  assert.equal((await fetch(address+'/api/no-such-route')).status,404);
+  // Decided behavior: an unmatched /api GET from an anonymous client asks for a login
+  // (401) rather than revealing whether the route exists (404).
+  assert.equal((await fetch(address+'/api/no-such-route')).status,401);
   const controller=new AbortController();
   const event=await fetch(address+'/api/events',{signal:controller.signal});
   const reader=event.body.getReader();

@@ -2,11 +2,28 @@ import React, {useEffect, useMemo, useState} from 'react';
 import PowerChart from './PowerChart.jsx';
 import TurbineChart from './TurbineChart.jsx';
 import LogView from './LogView.jsx';
+import TableView from './TableView.jsx';
 import AuthView from './AuthView.jsx';
 import AccountView from './AccountView.jsx';
 import AdminView from './AdminView.jsx';
 import {api,post} from './api.js';
 import {number,power,time,date,localInput,signed,summarize} from './format.js';
+
+// Shown when the farm's ~80% 1h band reaches >= 10 MW from current output.
+// It is a risk signal, so the text states how often it was right in validation.
+function RampNotice({risk}) {
+  const mw=value=>number(value/1000,1);
+  const up=risk.direction==='up';
+  return <div className="notice ramp" role="status">
+    <strong>Nguy cơ biến động lớn trong 1 giờ tới:</strong> công suất nhà máy có thể {up?`tăng lên khoảng ${mw(risk.high_kw)} MW`:`giảm xuống khoảng ${mw(risk.low_kw)} MW`} (hiện tại {mw(risk.now_kw)} MW; khoảng dự báo ~80%: {mw(risk.low_kw)}–{mw(risk.high_kw)} MW).
+    <small>Trên dữ liệu kiểm định, khi cảnh báo xuất hiện thì khoảng {Math.round(risk.holdout_precision*100)}% số lần công suất thực sự thay đổi ≥ {mw(risk.event_kw)} MW trong 1 giờ; cảnh báo bắt được khoảng {Math.round(risk.holdout_recall*100)}% các biến động như vậy.</small>
+  </div>;
+}
+
+function pageFromPath() {
+  const path=window.location.pathname;
+  return path.startsWith('/admin')?'admin':path.startsWith('/account')?'account':path==='/log'?'log':path==='/table'?'table':'dashboard';
+}
 
 function calendarWeeklyRange(dailyOrigin, span) {
   if(!dailyOrigin)return {};
@@ -65,7 +82,7 @@ function Donut({actual, predicted, replay, origin, horizon, weeklyDays, weeklySt
 }
 
 export default function App() {
-  const [page,setPage]=useState(()=>window.location.pathname.startsWith('/admin')?'admin':window.location.pathname.startsWith('/account')?'account':window.location.pathname==='/log'?'log':'dashboard');
+  const [page,setPage]=useState(pageFromPath);
   const [authUser,setAuthUser]=useState(undefined),[loginOpen,setLoginOpen]=useState(()=>window.location.pathname==='/login'||new URLSearchParams(window.location.search).has('reset'));
   const [message,setMessage]=useState(null),[connected,setConnected]=useState(false);
   const [horizon,setHorizon]=useState('10m'),[turbine,setTurbine]=useState(0);
@@ -86,7 +103,7 @@ export default function App() {
     return()=>clearInterval(timer);
   },[authUser?.id,authUser?.must_change_password]);
   useEffect(()=>{
-    const onPop=()=>setPage(window.location.pathname.startsWith('/admin')?'admin':window.location.pathname.startsWith('/account')?'account':window.location.pathname==='/log'?'log':'dashboard');
+    const onPop=()=>setPage(pageFromPath());
     window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);
   },[]);
   useEffect(()=>{
@@ -192,7 +209,7 @@ export default function App() {
     if((next==='admin'||next==='account')&&!authUser){setPage(next);setLoginOpen(true);return;}
     if(next==='admin'&&authUser?.role!=='ADMIN')next='dashboard';
     setPage(next);
-    const route={dashboard:'/',log:'/log',admin:'/admin/users',account:'/account'}[next]||'/';
+    const route={dashboard:'/',table:'/table',log:'/log',admin:'/admin/users',account:'/account'}[next]||'/';
     if(window.location.pathname!==route)window.history.pushState({},'',route);
   }
   async function logout() {
@@ -201,13 +218,13 @@ export default function App() {
   }
   function finishLogin(user) {
     setAuthUser(user);setLoginOpen(false);
-    const route=page==='log'?'/log':page==='account'?'/account':page==='admin'?'/admin/users':'/';
+    const route=page==='log'?'/log':page==='table'?'/table':page==='account'?'/account':page==='admin'?'/admin/users':'/';
     if(window.location.pathname==='/login'||page==='account'||page==='admin')window.history.replaceState({},'',route);
   }
   function cancelLogin() {
     setLoginOpen(false);
     if(page==='account'||page==='admin'){setPage('dashboard');window.history.replaceState({},'','/');}
-    else if(window.location.pathname==='/login')window.history.replaceState({},'',page==='log'?'/log':'/');
+    else if(window.location.pathname==='/login')window.history.replaceState({},'',page==='log'?'/log':page==='table'?'/table':'/');
   }
   const exportUrl=kind=>`/api/export?${new URLSearchParams({...range,turbine,horizon,kind})}`;
   if(loginOpen)return <AuthView onAuthenticated={finishLogin} onCancel={cancelLogin}/>;
@@ -216,6 +233,7 @@ export default function App() {
     <header className="header"><div className="brand"><span className="brand-mark">↗</span><div>WIND FARM<small>CAPACITY FORECAST</small></div></div>
       <div className="header-right"><nav className="header-tabs" aria-label="Điều hướng chính">
         <button className={page==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}>Dashboard</button>
+        <button className={page==='table'?'active':''} onClick={()=>navigate('table')}>Table</button>
         <button className={page==='log'?'active':''} onClick={()=>navigate('log')}>Log</button>
         {authUser?.role==='ADMIN'&&<button className={page==='admin'?'active':''} onClick={()=>navigate('admin')}>Quản trị</button>}
         {authUser&&<button className={page==='account'?'active':''} onClick={()=>navigate('account')}>Tài khoản</button>}
@@ -226,20 +244,20 @@ export default function App() {
         <label className="scope-label">Phạm vi hiển thị<select value={turbine} onChange={e=>{setTurbine(Number(e.target.value));setHistory(null);}}>
           <option value={0}>Toàn bộ nhà máy · 16 turbine</option>{Array.from({length:16},(_,i)=><option value={i+1} key={i}>Turbine {String(i+1).padStart(2,'0')}</option>)}
         </select></label></div>
-      <nav className="tabs" aria-label="Forecast horizon">{[['10m','10 phút','LSTM'],['1h','1 giờ','TFT'],['1d','1 ngày','TFT'],['1w','1 tuần','TFT']].map(([id,label,name])=><button key={id} className={horizon===id?'active':''} onClick={()=>{setHorizon(id);setHistory(null);}}>{label}<span>{name}</span></button>)}</nav>
+      <nav className="tabs" aria-label="Forecast horizon">{[['10m','10 phút','XGBoost'],['1h','1 giờ','XGBoost'],['1d','1 ngày','XGBoost'],['1w','1 tuần','XGBoost']].map(([id,label,name])=><button key={id} className={horizon===id?'active':''} onClick={()=>{setHorizon(id);setHistory(null);}}>{label}<span>{name}</span></button>)}</nav>
       {warning && <div className="notice error">Nguồn đang gặp lỗi: {warning}. Hệ thống tự thử lại; dữ liệu đã lưu vẫn hiển thị.</div>}
       {horizon==='1w' && weeklyError && <div className="notice error">Không tải được số liệu so sánh tuần: {weeklyError}</div>}
+      {['10m','1h'].includes(horizon) && snapshot?.ramp_risk?.alert && <RampNotice risk={snapshot.ramp_risk}/>}
       {age>20 && <div className="notice">Mẫu gần nhất đã {Math.floor(age)} phút. Dự báo hiển thị gắn với mốc dữ liệu cũ; hệ thống đang chờ mẫu mới.</div>}
-      {!active && <div className="notice">{horizon==='1d'?`TFT 1 ngày: ${status.tft_1d_status==='waiting_history'?`cần 7 ngày hoàn chỉnh, hiện có ${status.tft_1d_complete_days||0}/7 ngày`:status.tft_1d_status==='error'?`lỗi suy luận: ${status.tft_1d_error}`:'đang chờ dữ liệu đầu vào'}`:horizon==='1w'?`TFT 1 tuần: ${status.tft_1w_status==='waiting_history'?`cần 7 ngày hoàn chỉnh, hiện có ${status.tft_1w_complete_days||0}/7 ngày`:status.tft_1w_status==='error'?`lỗi: ${status.tft_1w_error}`:'đang chờ dữ liệu và thời tiết dự báo'}`:horizon==='1h'?`TFT 1 giờ: ${status.tft_1h_status==='waiting_history'?`cần 144 mẫu 10 phút, hiện có ${status.tft_1h_available||0}/144`:status.tft_1h_status==='error'?`lỗi suy luận: ${status.tft_1h_error}`:'đang chờ dữ liệu đầu vào'}`:'Đang chờ dự báo.'} Các số đo SCADA và lịch sử vẫn được cập nhật.</div>}
+      {!active && <div className="notice">{horizon==='1d'?`XGBoost 1 ngày: ${status.tft_1d_status==='waiting_history'?`cần 7 ngày hoàn chỉnh, hiện có ${status.tft_1d_complete_days||0}/7 ngày`:status.tft_1d_status==='error'?`lỗi suy luận: ${status.tft_1d_error}`:'đang chờ dữ liệu đầu vào'}`:horizon==='1w'?`XGBoost 1 tuần: ${status.tft_1w_status==='waiting_history'?`cần 7 ngày hoàn chỉnh, hiện có ${status.tft_1w_complete_days||0}/7 ngày`:status.tft_1w_status==='error'?`lỗi: ${status.tft_1w_error}`:'đang chờ dữ liệu và thời tiết dự báo'}`:horizon==='1h'?`XGBoost 1 giờ:${status.tft_1h_status==='waiting_history'?`cần 144 mẫu 10 phút, hiện có ${status.tft_1h_available||0}/144`:status.tft_1h_status==='error'?`lỗi suy luận: ${status.tft_1h_error}`:'đang chờ dữ liệu đầu vào'}`:'Đang chờ dự báo.'} Các số đo SCADA và lịch sử vẫn được cập nhật.</div>}
       {!rows.length ? <div className="empty panel"><span className="loader"/>Đang đọc dữ liệu đã lưu và đồng bộ SCADA…</div> : <>
         <div className="overview">
           <Donut actual={comparisonActual} predicted={comparisonMatched} replay={horizon==='1w'?weeklyComparison?.replay:values.replay} origin={dailyHorizon?snapshot?.daily_origin:origin} horizon={horizon} weeklyDays={weeklyComparison?.days} weeklyStart={weeklyRange.start} weeklyEnd={weeklyRange.end}/>
           <div className="forecast-panel panel"><div className="eyebrow">{horizon==='1w'?'CÔNG SUẤT TRUNG BÌNH DỰ BÁO 7 NGÀY':horizon==='1d'?'CÔNG SUẤT TRUNG BÌNH DỰ BÁO NGÀY':`CÔNG SUẤT DỰ BÁO ${active?(horizon==='10m'?'+10 PHÚT':horizon==='1h'?'+1 GIỜ':''):''}`}</div><div className="big-number">{number(values.predicted)} <span>kW</span></div>
              <div className={`change ${change>0?'positive':change<0?'negative':''}`}>{signed(change)} kW <small>so với {horizon==='1w'?`trung bình tuần ${date(weeklyRange.start)}–${date(weeklyRange.end)}`:dailyHorizon?date(snapshot?.daily_origin,true):time(origin)}</small></div>
-            {false && active && model?.experiment_active && <div className="experiment-forecast"><span><i/>LSTM thử nghiệm · +10 phút</span><strong>{power(values.experimentPredicted)}</strong></div>}
             <div className="forecast-clock"><div>{dailyHorizon?'Dữ liệu đến ngày':'Đầu vào'}<strong>{dailyHorizon?date(snapshot?.daily_origin,true):time(origin,true)}</strong></div><span>→</span><div>{horizon==='1w'?'Dự báo đến ngày':horizon==='1d'?'Dự báo trung bình ngày':'Dự báo cho'}<strong>{active?(dailyHorizon?date(snapshot.targets?.[horizon],true):time(snapshot.targets?.[horizon]||snapshot.target,true)):'—'}</strong></div></div>
             <small className="muted">{active?`Đã tính lúc ${time(horizon==='10m'?snapshot.generated_at:status[horizon==='1h'?'tft_1h_generated_at':horizon==='1d'?'tft_1d_generated_at':'tft_1w_generated_at'],true)}`:status.inference_status==='waiting_history'?`Đang thu thập: ${status.available_points || 0}/${status.required_points || 145} mẫu`:'Đang chờ kết quả dự báo'}</small>
-            {horizon==='1w' && active && <small className="muted">Thời tiết dự báo Open-Meteo tại vị trí nhà máy; trung bình gió 100 m và nhiệt độ 2 m.</small>}
+            {dailyHorizon && active && <small className="muted" style={{display:'block',marginTop:6}}>Dùng bản tin thời tiết dự báo Open-Meteo (GFS, ECMWF, ICON) tại vị trí nhà máy, phát hành trước mốc dự báo.</small>}
           </div>
           <div className="weather panel"><div className="eyebrow">ĐIỀU KIỆN VẬN HÀNH</div>
             <div><span>Gió trung bình</span><strong>{number(values.wind,1)} <small>m/s</small></strong></div>
@@ -257,10 +275,12 @@ export default function App() {
           <PowerChart points={history?.points || []} origin={dailyHorizon?snapshot?.daily_origin:origin} horizon={horizon}/>
           {history && !history.points.some(p=>p.actual!=null || p.predicted!=null) && <p className="muted">Chưa có bản ghi trong khoảng đã chọn.</p>}
           <div className="accuracy"><span>Đánh giá dự báo đã ghi <small>cùng thời điểm · khung đang xem</small></span>
-            <div>MAE · chính<strong>{power(history?.metrics.mae)}</strong></div><div>MAE · thử nghiệm<strong>{power(history?.metrics.experiment_mae)}</strong></div>
-            <div>MAPE · chính<strong>{number(history?.metrics.mape,2)}%</strong></div><div>MAPE · thử nghiệm<strong>{number(history?.metrics.experiment_mape,2)}%</strong></div>
-            <div>Mốc · chính<strong>{history?.metrics.count ?? 0}</strong></div><div>Mốc · thử nghiệm<strong>{history?.metrics.experiment_count ?? 0}</strong></div>
-           </div><p className="chart-note">{horizon==='1d'?'Dự báo quá khứ được tính hồi cứu từ dữ liệu có trước từng ngày và hiển thị màu xám nét đứt. Chúng không phải dự báo đã được phát hành vào các ngày đó. MAE và MAPE của các mốc này là chỉ số hồi cứu.':horizon==='1w'?'Các tuần theo lịch thứ Hai–Chủ nhật; ngày quá khứ chưa đủ đầu vào thì để trống. Dự báo hồi cứu dùng bản tin thời tiết lưu trữ phát hành trước từng mốc và hiển thị màu xám nét đứt; chỉ dùng bước dự báo ngày kế tiếp để so sánh. TFT được huấn luyện bằng thời tiết thực tế, nên cần đánh giá riêng độ chính xác khi dùng thời tiết dự báo.':'Dự báo quá khứ hiển thị màu xám nét đứt, dự báo tương lai màu cam. Chỉ số chỉ tính tại mốc có cả số đo thực tế và dự báo; MAPE bỏ qua mốc thực tế bằng 0.'} Khoảng thiếu dữ liệu được để trống.</p>
+            <div title="Sai số tuyệt đối trung bình">MAE<strong>{power(history?.metrics.mae)}</strong></div>
+            <div title="Căn bậc hai sai số bình phương trung bình; phạt mạnh sai số lớn">RMSE<strong>{power(history?.metrics.rmse)}</strong></div>
+            <div title={`MAE chia cho công suất lắp đặt (${number((history?.metrics.capacity_kw||0)/1000,1)} MW). Thay cho MAPE, vốn mất ổn định khi công suất thực tế gần 0.`}>nMAE · % công suất<strong>{number(history?.metrics.nmae_percent,1)}%</strong></div>
+            <div title="Trung bình (dự báo − thực tế); dương là dự báo cao hơn thực tế">Sai lệch TB<strong>{history?.metrics.bias==null?'—':`${signed(history.metrics.bias)} kW`}</strong></div>
+            <div title="Số mốc có cả số đo và dự báo: trực tiếp + hồi cứu">Mốc<strong>{history?.metrics.count ?? 0}</strong><small>{history?.metrics.count?`${history.metrics.count_live} trực tiếp · ${history.metrics.count_replay} hồi cứu`:''}</small></div>
+           </div><p className="chart-note">{horizon==='1d'?'Dự báo quá khứ được tính hồi cứu từ dữ liệu có trước từng ngày và hiển thị màu xám nét đứt. Chúng không phải dự báo đã được phát hành vào các ngày đó. Chỉ số của các mốc này là chỉ số hồi cứu (xem số mốc trực tiếp/hồi cứu ở trên).':horizon==='1w'?'Các tuần theo lịch thứ Hai–Chủ nhật; ngày quá khứ chưa đủ đầu vào thì để trống. Dự báo hồi cứu dùng bản tin thời tiết lưu trữ phát hành trước từng mốc và hiển thị màu xám nét đứt; chỉ dùng bước dự báo ngày kế tiếp để so sánh. Mô hình được huấn luyện bằng chính loại bản tin dự báo này, giống khi chạy trực tiếp. Đường tím (trục phải) là tốc độ gió dự báo trung bình ngày ở 100 m.':'Dự báo quá khứ hiển thị màu xám nét đứt, dự báo tương lai màu cam. Chỉ số chỉ tính tại mốc có cả số đo thực tế và dự báo. nMAE là MAE chia cho công suất lắp đặt; không dùng MAPE vì công suất gió thường gần 0.'}{horizon==='1d' && ' Đường tím (trục phải) là tốc độ gió dự báo trung bình ngày ở 100 m.'}{horizon!=='10m' && ' Vùng tô cam nhạt là khoảng dự báo ~80%: trên dữ liệu kiểm định, khoảng 8 trên 10 giá trị thực tế nằm trong vùng này.'} Khoảng thiếu dữ liệu được để trống.</p>
         </section>
         <div className="section-top turbine-heading"><div><div className="eyebrow">CHI TIẾT VẬN HÀNH</div><h2>{turbine?'Thông số turbine':'16 turbine · cùng một nguồn dữ liệu'}</h2></div>{turbine>0 && <button className="secondary" onClick={()=>setTurbine(0)}>Xem tất cả turbine</button>}</div>
         <section className="turbine-grid">{selected.map(row=>{
@@ -274,7 +294,6 @@ export default function App() {
             <div className="turbine-top"><span>T{String(row.turbine).padStart(2,'0')}</span><small>{horizon==='1w'?'trung bình 7 ngày':horizon==='1d'?'trung bình ngày':horizon==='1h'?'60 phút tới':'30 phút gần nhất'}</small></div>
             <div className="turbine-future"><div><small>Dự báo {horizon==='1w'?'trung bình 7 ngày':horizon==='1d'?'ngày':'tương lai'} · {active?(dailyHorizon?date(snapshot.targets?.[horizon],true):time(snapshot.targets?.[horizon]||snapshot.target,true)):'—'}</small><strong>{power(future)}</strong></div>
               <span title={horizon==='1w'?'Dự báo trung bình 7 ngày tới trừ công suất thực tế trung bình của tuần trước':'Dự báo trừ công suất thực tế ở mốc đầu vào'} className={`delta-circle ${delta>0?'positive':delta<0?'negative':'neutral'}`}>{signed(delta)}<small>kW</small></span></div>
-            {false && active && model?.experiment_active && <div className="experiment-turbine"><span>LSTM thử nghiệm · +10m</span><strong>{power(row.experiment_forecast_power_kw)}</strong></div>}
              <div className="turbine-comparison"><div><small>{horizon==='1w'?`Trung bình thực tế tuần · ${weeklyComparison?.days||0} ngày`:dailyHorizon?'Trung bình thực tế ngày':'Thực tế'} · {horizon==='1w'?`${date(weeklyRange.start)}–${date(weeklyRange.end)}`:dailyHorizon?date(snapshot?.daily_origin,true):time(origin,true)}</small><strong>{power(actual)}</strong></div>
                <div><small>{horizon==='1w'?'Dự báo cùng tuần':'Dự báo cùng thời điểm'} · {horizon==='1w'?`${date(weeklyRange.start)}–${date(weeklyRange.end)}`:dailyHorizon?date(snapshot?.daily_origin,true):time(origin,true)}</small><strong>{power(active?previous:null)}</strong></div></div>
             {cardError?<div className="mini-empty">Không tải được lịch sử: {cardError}</div>:!cardHistory?<div className="mini-empty">Đang tải biểu đồ…</div>:<TurbineChart points={cardHistory.turbines?.[row.turbine] || []} horizon={horizon}/>}
@@ -283,8 +302,9 @@ export default function App() {
         <section className="panel log-panel"><div><h2>Lịch sử được ghi tự động</h2><p>Số đo và dự báo lưu trên ổ đĩa trong 45 ngày. Tải CSV theo khung thời gian đang xem.</p><small>Đồng bộ thành công: {time(status.last_success,true)} · Log từ {time(snapshot.bounds?.[0],true)}</small></div>
           <div className="export-actions">{range.start && range.end && <><a className="secondary" href={exportUrl('scada')}>↓ CSV số đo</a><a className="secondary" href={exportUrl('forecasts')}>↓ CSV dự báo</a></>}</div></section>
       </>}
-      <footer>Wind Farm Forecast <span>SCADA → {horizon==='10m'?'LSTM +10 phút':`TFT ${horizon==='1h'?'1 giờ':horizon==='1d'?'1 ngày':'1 tuần'}`}</span></footer>
+      <footer>Wind Farm Forecast <span>SCADA → {`XGBoost ${horizon==='10m'?'+10 phút':horizon==='1h'?'1 giờ':horizon==='1d'?'1 ngày':'1 tuần'}`}</span></footer>
     </main>}
+    {page==='table' && <TableView snapshot={snapshot} connected={connected} onSelectTurbine={id=>{setTurbine(id);setHistory(null);navigate('dashboard');}}/>}
     {page==='log' && <LogView/>}
     {page==='account' && authUser && <AccountView user={authUser} onUserChanged={setAuthUser}/>}
     {page==='admin' && authUser?.role==='ADMIN' && <AdminView/>}

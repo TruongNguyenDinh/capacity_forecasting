@@ -1,0 +1,7 @@
+.venv/
+web/node_modules/
+logs/*.sqlite3
+logs/*.sqlite3-shm
+logs/*.sqlite3-wal
+__pycache__/
+*.py[cod]

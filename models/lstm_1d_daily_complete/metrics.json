@@ -1,0 +1,26 @@
+{
+  "model": "lstm",
+  "horizon": "1d",
+  "training_cutoff": "2025-11-09T00:00:00",
+  "encoder_length": 7,
+  "feature_names": [
+    "active_power_kw",
+    "temperature_c",
+    "wind_speed_m_s",
+    "wind_direction_sin",
+    "wind_direction_cos",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "dayofyear_sin",
+    "dayofyear_cos"
+  ],
+  "future_observed_weather": false,
+  "complete_daily_data": true,
+  "data_path": "/home/j4vis/projects/capacity_forecasting/dataset/final/wind_turbine_10min.csv.gz",
+  "best_validation_mae_kw": 328.6091613769531,
+  "best_validation_rmse_kw": 455.87006440980525,
+  "device": "cuda",
+  "seed": 42
+}

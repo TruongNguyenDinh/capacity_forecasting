@@ -1,0 +1,14 @@
+{
+  "model": "xgboost_short_horizon",
+  "final_refit": true,
+  "objective": "reg:absoluteerror",
+  "feature_set": "v2",
+  "train_origins_before": "2026-08-19T00:00:00",
+  "early_stop_window": [
+    "2026-08-19T00:00:00",
+    "2026-10-18T00:00:00"
+  ],
+  "train_rows": 1809934,
+  "best_iteration": 112,
+  "selection_holdout_metrics": "selection_metrics.json"
+}

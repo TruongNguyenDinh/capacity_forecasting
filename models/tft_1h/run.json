@@ -1,0 +1,12 @@
+{
+  "model": "tft",
+  "horizon": "1h",
+  "training_cutoff": "2025-11-08T05:00:00",
+  "encoder_length": 144,
+  "feature_set": "farm_context_v1",
+  "max_epochs": 100,
+  "early_stopping_patience": 18,
+  "seed": 42,
+  "best_checkpoint": "/home/j4vis/projects/capacity_forecasting/models/tft_1h/best-epoch=01-val_loss=207.8483.ckpt",
+  "best_validation_loss": 207.8482666015625
+}

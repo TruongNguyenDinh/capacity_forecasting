@@ -1,12 +1,12 @@
 # EC2 deployment · Wind Farm Forecast Dashboard
 
-This archive runs the React dashboard, Node.js API, SQLite history/auth stores, SCADA collector, and CPU inference for the production LSTM 10m and TFT 1h/1d/1w models. It does **not** train models. The included training tables are only used to rebuild the TFT encoders needed for inference.
+This archive runs the React dashboard, Node.js API, SQLite history/auth stores, SCADA collector, and CPU inference for the production XGBoost models (10m, 1h, 1d, 1w). It does **not** train models. The XGBoost models fetch archived-run weather forecasts (GFS, ECMWF IFS, ICON) from the Open-Meteo Previous Runs API at runtime, so EC2 needs outbound HTTPS to `previous-runs-api.open-meteo.com`.
 
 ## Included files
 
 - React UI source and built production assets; Node API, authentication, email, and Python worker bridge.
-- Production checkpoints only: LSTM 10m, TFT 1h, TFT 1d, TFT 1w, their scalers/run metadata, and the LSTM model definition.
-- The two canonical compressed training tables required by TFT startup: `wind_turbine_10min.csv.gz` (about 32 MB) and `wind_turbine_daily.csv.gz` (about 0.5 MB).
+- Production models only: XGBoost 10m/1h (`models/xgboost_short_horizon`) and XGBoost 1d/1w (`models/xgboost_daily_nwp`), each with its feature list, calibrated ~80% band, final-refit metadata and the holdout metrics of its selection run (`selection_metrics.json`). `docs/production_holdout.md` summarises the evaluation.
+- The feature-building modules shared with training. No training tables are needed at runtime.
 - The minimal Python dependency list, setup script, systemd service, and this guide.
 
 The archive excludes source research files, notebooks, validation predictions, unused model experiments, the old Streamlit app, local virtual environments, `node_modules`, credentials, and local SQLite databases. EC2 imports SCADA history from the configured logger once at startup and then polls the Google Sheet; its SQLite files are created under `/var/lib/wind-dashboard`.
@@ -33,7 +33,7 @@ node --version
 python3 --version
 ```
 
-Node.js must be at least `22.12`. Python must be at least `3.10`. The tested dependency set is pinned in `web/deploy/requirements-ec2.txt`. The setup installs the CPU-only PyTorch `2.13.0` wheel, so it does not need a GPU or CUDA driver.
+Node.js must be at least `22.12`. Python must be at least `3.10`. The tested dependency set is pinned in `web/deploy/requirements-ec2.txt`. Inference needs only numpy, pandas and the CPU build of XGBoost (`xgboost-cpu`); no GPU, CUDA or PyTorch.
 
 ## 2. Upload and extract the archive
 
@@ -58,7 +58,7 @@ For an upgrade, stop the service, preserve `/var/lib/wind-dashboard`, move the o
 sudo bash web/deploy/setup-ec2.sh
 ```
 
-The script creates a restricted `winddash` Linux user and Python virtual environment, installs CPU PyTorch plus the pinned inference libraries, normalizes TorchMetrics device metadata in the TFT checkpoints for CPU-only loading, installs only the Node runtime dependencies (`npm ci --omit=dev`), loads each production model on CPU and runs a shape-check inference, installs the systemd service, and starts it. The normalization changes only the saved metric device metadata; model weights remain unchanged. The React production bundle is built while creating the archive; Vite and other build-only dependencies are not installed on EC2.
+The script creates a restricted `winddash` Linux user and Python virtual environment, installs the pinned inference libraries (numpy, pandas, scikit-learn, xgboost-cpu), installs only the Node runtime dependencies (`npm ci --omit=dev`), loads each production model on CPU and runs a shape-check inference (including one live weather fetch), installs the systemd service, and starts it. The React production bundle is built while creating the archive; Vite and other build-only dependencies are not installed on EC2.
 
 Setup creates `/etc/wind-dashboard.env` from the example if it does not exist. Edit it and set the real public URL before enabling password-reset emails:
 
@@ -102,7 +102,7 @@ sudo journalctl -u wind-dashboard -n 100 --no-pager
 
 The health endpoint reports whether a snapshot is ready and whether the Python worker is running. At the first start, the service attempts a one-time history import from `SCADA_LOGGER_URL`; ongoing realtime collection comes from the Google Sheet every 30 seconds. It needs outbound internet access. A network timeout during the one-time import does not prevent the worker from retrying SCADA polling; already saved EC2 history remains available.
 
-The 1d and 1w forecasts require seven complete consecutive SCADA days before they can run. The 1w forecast also calls Open-Meteo for seven days of weather; set `OPEN_METEO_API_KEY` only when using a licensed customer endpoint. With no key, the configured public Open-Meteo endpoint is used.
+The 1d and 1w forecasts need a complete SCADA day for all 16 turbines as the origin and at least seven complete farm days in the last 40 days. They call the Open-Meteo Previous Runs API (free, non-commercial terms) about three times per hour, one request per weather model; the 1h model also uses it but still forecasts if weather is unavailable.
 
 ## Operational commands
 
@@ -120,4 +120,4 @@ To stop the EC2 instance after the end of 5 December 2026 in Vietnam, schedule t
 
 ## Package versions
 
-The archive pins Node dependencies in `web/package-lock.json` and inference dependencies in `web/deploy/requirements-ec2.txt`. PyTorch is installed separately from the official CPU wheel index as `torch==2.13.0`. There are no Streamlit, XGBoost, plotting, notebook, or training dependencies in the EC2 environment.
+The archive pins Node dependencies in `web/package-lock.json` and inference dependencies in `web/deploy/requirements-ec2.txt`. There are no PyTorch, Streamlit, plotting, notebook, or training dependencies in the EC2 environment.

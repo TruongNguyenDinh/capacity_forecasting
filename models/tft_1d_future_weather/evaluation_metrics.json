@@ -1,0 +1,195 @@
+{
+  "model": "tft",
+  "horizon": "1d",
+  "evaluation_split": "validation_used_for_early_stopping",
+  "training_cutoff": "2025-11-09T00:00:00",
+  "feature_set": "daily_complete_144_future_observed_weather_farm_context_v1",
+  "future_observed_weather": true,
+  "windows": 2765,
+  "forecast_steps": 1,
+  "overall": {
+    "samples": 2765,
+    "mae_kw": 155.41798400878906,
+    "rmse_kw": 261.80692730999306,
+    "r2": 0.8828897476196289,
+    "bias_kw": -35.00116729736328,
+    "wape_percent": 16.38872718811035,
+    "smape_percent": 33.2373161315918
+  },
+  "by_forecast_step": [
+    {
+      "step": 1,
+      "samples": 2765,
+      "mae_kw": 155.41798400878906,
+      "rmse_kw": 261.80692730999306,
+      "r2": 0.8828897476196289,
+      "bias_kw": -35.00116729736328,
+      "wape_percent": 16.38872718811035,
+      "smape_percent": 33.2373161315918
+    }
+  ],
+  "by_turbine": [
+    {
+      "turbine": 1,
+      "samples": 166,
+      "mae_kw": 149.71592712402344,
+      "rmse_kw": 207.19230763652882,
+      "r2": 0.9260743856430054,
+      "bias_kw": -60.219512939453125,
+      "wape_percent": 15.43758773803711,
+      "smape_percent": 31.924768447875977
+    },
+    {
+      "turbine": 2,
+      "samples": 177,
+      "mae_kw": 137.96609497070312,
+      "rmse_kw": 229.03697845544505,
+      "r2": 0.8978860974311829,
+      "bias_kw": 20.522096633911133,
+      "wape_percent": 14.407719612121582,
+      "smape_percent": 25.35149383544922
+    },
+    {
+      "turbine": 3,
+      "samples": 177,
+      "mae_kw": 147.6221923828125,
+      "rmse_kw": 207.01768115912225,
+      "r2": 0.9254447221755981,
+      "bias_kw": -27.33759880065918,
+      "wape_percent": 15.139678001403809,
+      "smape_percent": 29.57354164123535
+    },
+    {
+      "turbine": 4,
+      "samples": 177,
+      "mae_kw": 180.0721435546875,
+      "rmse_kw": 305.7801753302526,
+      "r2": 0.843124508857727,
+      "bias_kw": -68.52425384521484,
+      "wape_percent": 18.441286087036133,
+      "smape_percent": 36.95866012573242
+    },
+    {
+      "turbine": 5,
+      "samples": 177,
+      "mae_kw": 178.99130249023438,
+      "rmse_kw": 290.86704974094266,
+      "r2": 0.846427321434021,
+      "bias_kw": -104.37886047363281,
+      "wape_percent": 17.91225814819336,
+      "smape_percent": 31.024330139160156
+    },
+    {
+      "turbine": 6,
+      "samples": 169,
+      "mae_kw": 116.76026153564453,
+      "rmse_kw": 242.08722924289088,
+      "r2": 0.6654117107391357,
+      "bias_kw": 76.06997680664062,
+      "wape_percent": 42.121559143066406,
+      "smape_percent": 81.72688293457031
+    },
+    {
+      "turbine": 7,
+      "samples": 177,
+      "mae_kw": 130.7006072998047,
+      "rmse_kw": 208.57810100475552,
+      "r2": 0.9245636463165283,
+      "bias_kw": 14.90162467956543,
+      "wape_percent": 12.958182334899902,
+      "smape_percent": 25.458494186401367
+    },
+    {
+      "turbine": 8,
+      "samples": 177,
+      "mae_kw": 138.49122619628906,
+      "rmse_kw": 209.1972659805811,
+      "r2": 0.9234285354614258,
+      "bias_kw": -21.405494689941406,
+      "wape_percent": 14.178943634033203,
+      "smape_percent": 29.098514556884766
+    },
+    {
+      "turbine": 9,
+      "samples": 177,
+      "mae_kw": 154.4729766845703,
+      "rmse_kw": 263.505040274375,
+      "r2": 0.882800281047821,
+      "bias_kw": -9.972077369689941,
+      "wape_percent": 16.09874153137207,
+      "smape_percent": 29.56717872619629
+    },
+    {
+      "turbine": 10,
+      "samples": 169,
+      "mae_kw": 139.9266357421875,
+      "rmse_kw": 239.8174517341263,
+      "r2": 0.9000601768493652,
+      "bias_kw": 27.283123016357422,
+      "wape_percent": 14.332432746887207,
+      "smape_percent": 29.122007369995117
+    },
+    {
+      "turbine": 11,
+      "samples": 169,
+      "mae_kw": 164.5711669921875,
+      "rmse_kw": 285.21718698213124,
+      "r2": 0.8672645688056946,
+      "bias_kw": -64.64423370361328,
+      "wape_percent": 15.925164222717285,
+      "smape_percent": 29.056983947753906
+    },
+    {
+      "turbine": 12,
+      "samples": 169,
+      "mae_kw": 160.4608612060547,
+      "rmse_kw": 249.56667915358813,
+      "r2": 0.8981791734695435,
+      "bias_kw": -74.01154327392578,
+      "wape_percent": 15.66451644897461,
+      "smape_percent": 29.88947296142578
+    },
+    {
+      "turbine": 13,
+      "samples": 169,
+      "mae_kw": 179.20700073242188,
+      "rmse_kw": 335.98288646893906,
+      "r2": 0.8042581081390381,
+      "bias_kw": -47.832149505615234,
+      "wape_percent": 17.700969696044922,
+      "smape_percent": 30.491710662841797
+    },
+    {
+      "turbine": 14,
+      "samples": 177,
+      "mae_kw": 165.68553161621094,
+      "rmse_kw": 287.96741894700517,
+      "r2": 0.8559906482696533,
+      "bias_kw": -87.76493835449219,
+      "wape_percent": 16.357192993164062,
+      "smape_percent": 30.42367935180664
+    },
+    {
+      "turbine": 15,
+      "samples": 169,
+      "mae_kw": 161.80442810058594,
+      "rmse_kw": 274.941130062419,
+      "r2": 0.8721346855163574,
+      "bias_kw": -43.39501190185547,
+      "wape_percent": 16.14944076538086,
+      "smape_percent": 29.61237335205078
+    },
+    {
+      "turbine": 16,
+      "samples": 169,
+      "mae_kw": 180.58018493652344,
+      "rmse_kw": 306.1001546675532,
+      "r2": 0.8456726670265198,
+      "bias_kw": -89.57049560546875,
+      "wape_percent": 18.081680297851562,
+      "smape_percent": 33.84008026123047
+    }
+  ],
+  "checkpoint": "/home/j4vis/projects/capacity_forecasting/models/tft_1d_future_weather/best-epoch=10-val_loss=155.4180.ckpt",
+  "data": "/home/j4vis/projects/capacity_forecasting/dataset/final/wind_turbine_daily.csv.gz"
+}

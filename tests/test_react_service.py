@@ -97,12 +97,21 @@ class ServiceTests(unittest.TestCase):
         model.assert_not_called()
 
     def test_infer_only_once_for_same_origin(self):
-        with patch.object(worker,'model_version',return_value='test'), \
-             patch.object(worker,'lstm_resources',return_value=(None,None,None,None,144)), \
-             patch.object(worker,'forecast_10m',return_value=self.prediction(self.origin)) as model:
+        from webapp.service import xgb_live
+        # No network in tests: the 1h model must still forecast when weather is unavailable.
+        with patch.object(worker,'current_version',return_value='test'), \
+             patch.object(xgb_live,'weather_hourly',side_effect=OSError('offline')), \
+             patch.object(worker,'forecast_10m',
+                          side_effect=lambda window: self.prediction(window.timestamp.max())) as model:
             worker.infer()
-            worker.infer()
-        self.assertEqual(model.call_count,1)
+            status = worker.infer()
+        # The live forecast for the current origin is computed exactly once across
+        # restarts; bounded replays of earlier origins are separate and also not repeated.
+        origins = [call.args[0].timestamp.max() for call in model.call_args_list]
+        self.assertEqual(origins.count(self.origin), 1)
+        self.assertEqual(len(origins), len(set(origins)))
+        if xgb_live.model_version('1h') != 'missing':
+            self.assertEqual(status.get('tft_1h_status'), 'ready', status.get('tft_1h_error'))
 
     def test_range_limits_and_offset(self):
         with self.assertRaises(ValueError):

@@ -1,0 +1,14 @@
+{
+  "model": "tft",
+  "horizon": "1d",
+  "training_cutoff": "2025-11-09T00:00:00",
+  "encoder_length": 7,
+  "feature_set": "daily_complete_144_future_observed_weather_farm_context_v1",
+  "data_path": "/home/j4vis/projects/capacity_forecasting/dataset/final/wind_turbine_daily.csv.gz",
+  "future_observed_weather": true,
+  "max_epochs": 100,
+  "early_stopping_patience": 18,
+  "seed": 42,
+  "best_checkpoint": "/home/j4vis/projects/capacity_forecasting/models/tft_1d_future_weather/best-epoch=10-val_loss=155.4180.ckpt",
+  "best_validation_loss": 155.41795349121094
+}

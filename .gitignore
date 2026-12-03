@@ -17,3 +17,28 @@
 /logs/*.sqlite3*
 /logs/react-dashboard.log*
 /models/xgboost_*/model.json
+
+# SSH keys
+key/
+*.pem
+
+# Local data, build outputs and scratch files
+/dataset/raw/
+/dataset/final/
+/dataset/external/
+/dataset/reference/
+/dist/
+*.tar.gz
+/.tmp/
+/=*
+*:Zone.Identifier
+/docs/*.docx
+/docs/*.doc
+/docs/*.zip
+/docs/hồ sơ dự án*/
+/ec2-deploy/web/frontend/dist/
+/ec2-deploy/web/node_modules/
+/models/**/*.pt
+/models/**/*.joblib
+/models/**/*predictions.csv.gz
+/logs/*.log

@@ -1,0 +1,71 @@
+{
+  "method": "normalized split-conformal on quantile half-width",
+  "quantiles": [
+    0.1,
+    0.9
+  ],
+  "coverage": 0.8,
+  "floor_kw": 50.0,
+  "multipliers_by_lead": {
+    "1": 0.9708394408226013,
+    "2": 0.94609135389328,
+    "3": 0.9639685153961182,
+    "4": 1.122155785560608,
+    "5": 1.155251145362854,
+    "6": 1.2851831912994385,
+    "7": 1.0746949911117554
+  },
+  "validation": {
+    "final_refit": true,
+    "selection_validation": {
+      "coverage": 0.8478774264155291,
+      "mean_width_kw": 1081.695354183949,
+      "interval_score": 1430.9396645799693,
+      "target_coverage": 0.8,
+      "by_forecast_lead": [
+        {
+          "forecast_lead": 1,
+          "coverage": 0.8865773154630926,
+          "mean_width_kw": 959.7821961046607,
+          "interval_score": 1159.261227279017
+        },
+        {
+          "forecast_lead": 2,
+          "coverage": 0.8830022075055187,
+          "mean_width_kw": 1014.2792692411311,
+          "interval_score": 1242.011552110933
+        },
+        {
+          "forecast_lead": 3,
+          "coverage": 0.9134286289510771,
+          "mean_width_kw": 1159.130682962128,
+          "interval_score": 1332.8417243671884
+        },
+        {
+          "forecast_lead": 4,
+          "coverage": 0.8347090799275216,
+          "mean_width_kw": 1021.3808496575242,
+          "interval_score": 1352.1948896049569
+        },
+        {
+          "forecast_lead": 5,
+          "coverage": 0.861442132902444,
+          "mean_width_kw": 1169.370179750784,
+          "interval_score": 1467.0002613549843
+        },
+        {
+          "forecast_lead": 6,
+          "coverage": 0.7748733535967578,
+          "mean_width_kw": 1034.982009275132,
+          "interval_score": 1598.040147029266
+        },
+        {
+          "forecast_lead": 7,
+          "coverage": 0.7796747967479675,
+          "mean_width_kw": 1215.1895391826401,
+          "interval_score": 1872.9620554982737
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "model": "tft",
+  "horizon": "1d",
+  "training_cutoff": "2025-11-09T00:00:00",
+  "encoder_length": 7,
+  "feature_set": "daily_complete_144_farm_context_v1",
+  "data_path": "/home/j4vis/projects/capacity_forecasting/dataset/final/wind_turbine_daily.csv.gz",
+  "max_epochs": 100,
+  "early_stopping_patience": 18,
+  "seed": 42,
+  "best_checkpoint": "/home/j4vis/projects/capacity_forecasting/models/tft_1d/best-epoch=03-val_loss=357.3822.ckpt",
+  "best_validation_loss": 357.3821716308594
+}

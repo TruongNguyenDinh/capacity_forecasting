@@ -4,8 +4,8 @@
 
 The React dashboard and persistent Node/Python forecasting service are in `web/`.
 The service collects SCADA data and records forecasts in SQLite independently of
-browser sessions. The 10-minute LSTM, 1-hour TFT, and 1-day TFT are connected;
-the 1-week tab is not connected to live inference.
+browser sessions. All four tabs (10 minutes, 1 hour, 1 day, 1 week) run live
+inference with the production models below.
 
 Run the local web on port 8502 from WSL after installing the Python dependencies
 in `.venv` and Node dependencies in `web/`:
@@ -22,6 +22,66 @@ PORT=8502 npm run start
 Open `http://localhost:8502`. For first-time setup, install Python packages with
 `../.venv/bin/python -m pip install -r ../requirements.txt` from `web/`.
 See [web/README.md](web/README.md) for configuration, authentication, and API use.
+
+## Production forecasting models
+
+One model family per horizon, chosen on an untouched chronological holdout
+(origins 2025-11-09 to 2026-10-16) and checked on live SCADA recorded after the
+training data ends (November 2026). Full numbers: `evaluation/reports/production_holdout.md`.
+
+| Tab | Model | Inputs | Holdout skill vs persistence (per turbine) |
+|---|---|---|---|
+| 10 min | XGBoost short-horizon, +10 min step | 24 h of all 16 turbines' power, hourly GFS/ECMWF forecast wind, 24 h capability | 1.8% |
+| 1 hour | Same model, six 10-minute steps | same | 3.4% |
+| 1 day | XGBoost daily + archived NWP (GFS, ECMWF IFS, ICON) | daily turbine/farm history, forecast wind for each lead, capability/regime | 35.6% |
+| 1 week | Same daily model, leads 1-7 | same | 49.9% |
+
+The former LSTM 10m and TFT 1h/1d/1w were compared on identical rows and replaced
+(LSTM 10m: XGBoost RMSE 225 vs 232 kW; TFT 1d/1w MAE 354/474 vs 260/318 kW).
+
+How the live inputs match training, and why:
+
+- **Weather forecasts, not measurements.** Training uses Open-Meteo Previous Runs
+  (`*_previous_day{k}`, issued before each origin); live uses the same endpoint
+  (`preprocessing/fetch_nwp_history.py`, `webapp/service/xgb_live.py`).
+- **Feature set v2.** The live SCADA sheet publishes one farm-wide wind, direction
+  and temperature from a different sensor than the turbine anemometers in the
+  training exports (about 1 m/s lower near rated wind). v2 drops those measured
+  features and adds power-only capability features and, for daily, recent output
+  per m/s of forecast wind, which identify curtailment versus unconstrained running.
+- **Rated-output rule (10m/1h).** At >= 3,000 kW a turbine's forecast holds
+  (persistence); long full-power spells were rare in training (3% of rows).
+- **Adaptive daily scale.** Each origin compares the model's own uncorrected
+  lead-1 forecasts with measured output over the last 7 days and, only when they
+  differ by more than 25%, scales forecasts at half strength
+  (`models/xgboost/adaptive.py`). It improved both the holdout and November 2026,
+  when the farm produced ~30% more per m/s of forecast wind than in any training period.
+- **~80% prediction bands** come from a quantile model calibrated with normalized
+  split-conformal prediction (`models/xgboost/quantile_band.py`); holdout coverage
+  79% (1h) and 85% (daily). In unusual regimes they are too narrow: live November
+  daily coverage was 51-69%.
+
+Metrics (`evaluation/metrics.py`): MAE, RMSE, bias, nMAE (MAE / installed capacity:
+3.1 MW per turbine, 49.6 MW farm) and skill vs persistence. MAPE is not used,
+because wind output is often near zero.
+
+Retrain and evaluate (from the repository root):
+
+```bash
+python -m preprocessing.fetch_nwp_history --source gfs     # also: --source ecmwf, --source icon
+python -m training.train_daily_nwp                         # selection run, scores the holdout
+python -m training.train_bands daily
+python -m training.train_short_horizon
+python -m training.train_bands short
+python -m evaluation.evaluate_production                   # holdout report
+python -m training.train_daily_nwp --final && python -m training.train_bands daily --final
+python -m training.train_short_horizon --final && python -m training.train_bands short --final
+python -m evaluation.evaluate_live_period                  # check on data recorded by the live service
+```
+
+The selection run's holdout metrics are kept in `selection_metrics.json` beside
+each final model. The sections below describe the earlier research pipeline
+(LSTM/TFT/XGBoost per horizon), kept for reference.
 
 This repository now uses turbine measurements formerly stored under `docs/` as its source of truth. The old prepared CSV/NPZ datasets and earlier TFT analysis documents have been removed. Legacy training notebooks have been replaced by model-specific scripts for the current dataset.
 

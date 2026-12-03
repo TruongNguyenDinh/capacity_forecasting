@@ -1,0 +1,19 @@
+{
+  "model": "xgboost_daily_nwp",
+  "final_refit": true,
+  "objective": "reg:squarederror",
+  "nwp_sources": [
+    "gfs",
+    "ecmwf",
+    "icon"
+  ],
+  "feature_set": "v2",
+  "train_targets_before": "2026-08-18T00:00:00",
+  "early_stop_window": [
+    "2026-08-18T00:00:00",
+    "2026-10-17T00:00:00"
+  ],
+  "train_rows": 81368,
+  "best_iteration": 273,
+  "selection_holdout_metrics": "selection_metrics.json"
+}

@@ -12,6 +12,10 @@ from webapp.providers.scada import DEFAULT_DB_PATH, _ensure_schema
 
 DB_PATH = Path(os.environ.get("FORECAST_DB", DEFAULT_DB_PATH)).resolve()
 ZONE = "Asia/Ho_Chi_Minh"
+# Frame column -> forecast_records column for optional extras.
+OPTIONAL_FORECAST_FIELDS = {"forecast_low_kw": "power_low", "forecast_high_kw": "power_high",
+                            "weather_wind_m_s": "weather_wind_m_s"}
+OPTIONAL_FORECAST_COLUMNS = tuple(OPTIONAL_FORECAST_FIELDS.values())
 
 
 def local_time(value=None):
@@ -58,6 +62,12 @@ def initialize():
             power REAL NOT NULL, generated_at TEXT NOT NULL, kind TEXT NOT NULL,
             PRIMARY KEY(model_version,horizon,origin,target,turbine)
         )""")
+        # Optional per-row extras (nullable, so older rows and models stay valid):
+        # an ~80% prediction band and the forecast wind used for daily targets.
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(forecast_records)")}
+        for column in OPTIONAL_FORECAST_COLUMNS:
+            if column not in columns:
+                db.execute(f"ALTER TABLE forecast_records ADD COLUMN {column} REAL")
         db.execute("CREATE INDEX IF NOT EXISTS forecast_target ON forecast_records(model_version,horizon,target)")
         db.execute("""CREATE TABLE IF NOT EXISTS service_state (
             key TEXT PRIMARY KEY, value TEXT
@@ -116,8 +126,14 @@ def has_prediction(version, origin, horizon='10m', steps=1, kind=None):
 
 def save_prediction(version, frame, kind, horizon='10m'):
     generated = local_time().isoformat()
+
+    def optional(record, field):
+        value = getattr(record, field, None)
+        return None if value is None or pd.isna(value) else float(value)
+
     rows = [(version, horizon, local_time(r.timestamp).isoformat(), local_time(r.target_timestamp).isoformat(),
-             int(r.turbine), float(r.forecast_power_kw), generated, kind)
+             int(r.turbine), float(r.forecast_power_kw), generated, kind,
+             *(optional(r, field) for field in OPTIONAL_FORECAST_FIELDS))
             for r in frame.itertuples(index=False)]
     expected = {'10m':16, '1h':96, '1d':16, '1w':112}.get(horizon)
     valid_count = len(rows) == expected
@@ -130,7 +146,10 @@ def save_prediction(version, frame, kind, horizon='10m'):
             or len({(r[3],r[4]) for r in rows}) != expected_pairs):
         raise ValueError(f'Forecast has an invalid shape for horizon {horizon}')
     with connection() as db:
-        db.executemany('INSERT OR IGNORE INTO forecast_records VALUES (?,?,?,?,?,?,?,?)', rows)
+        columns = ('model_version,horizon,origin,target,turbine,power,generated_at,kind,'
+                   + ','.join(OPTIONAL_FORECAST_COLUMNS))
+        db.executemany(f'INSERT OR IGNORE INTO forecast_records ({columns}) '
+                       f'VALUES ({",".join("?" * (8 + len(OPTIONAL_FORECAST_COLUMNS)))})', rows)
         cutoff = (local_time(frame.timestamp.max()) - pd.Timedelta(days=45)).isoformat()
         db.execute('DELETE FROM forecast_records WHERE origin < ?', (cutoff,))
 
@@ -144,7 +163,8 @@ def predictions(version, start, end, horizon='10m'):
               AND (horizon!='1h' OR datetime(origin,'+60 minutes')=datetime(target))
               AND (horizon!='1d' OR datetime(origin,'+1 day')=datetime(target))
               AND (horizon!='1w' OR kind='live' OR datetime(origin,'+1 day')=datetime(target))
-        ) SELECT model_version,horizon,origin,target,turbine,power,generated_at,kind FROM ranked
+        ) SELECT model_version,horizon,origin,target,turbine,power,generated_at,kind,
+                 power_low,power_high,weather_wind_m_s FROM ranked
           WHERE rank=1 ORDER BY target,turbine""",
           (version, horizon, local_time(start).isoformat(), local_time(end).isoformat()))]
 

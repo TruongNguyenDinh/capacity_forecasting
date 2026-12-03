@@ -1,4 +1,8 @@
-"""Verify every production checkpoint and its training encoders load on CPU."""
+"""Verify every production model loads on CPU and returns complete forecasts.
+
+The daily check performs one real Open-Meteo Previous Runs fetch, which also
+confirms the outbound HTTPS access the live service needs.
+"""
 from __future__ import annotations
 
 import sys
@@ -9,8 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from webapp.live_forecast import forecast_lstm_10m, lstm_resources
-from webapp.service import tft_live
+from webapp.service import worker, xgb_live
 
 
 def make_history(timestamps: pd.DatetimeIndex) -> pd.DataFrame:
@@ -27,41 +30,35 @@ def make_history(timestamps: pd.DatetimeIndex) -> pd.DataFrame:
 
 
 def main() -> None:
-    lstm_resources()
-    now = pd.Timestamp.now().floor("10min")
+    now = pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").tz_localize(None).floor("10min")
     ten_minute_history = make_history(pd.date_range(end=now, periods=144, freq="10min"))
-    result = forecast_lstm_10m(ten_minute_history)
-    if len(result) != 16:
-        raise RuntimeError(f"LSTM 10m returned {len(result)}/16 turbines")
-    print("LSTM 10m: checkpoint and inference OK", flush=True)
+    for horizon in ("10m", "1h", "1d", "1w"):
+        if xgb_live.model_version(horizon) == "missing":
+            raise RuntimeError(f"XGBoost {horizon} model files are missing")
 
-    one_hour_model, _, _ = tft_live._runtime("1h")
-    hourly = tft_live.forecast_1h(ten_minute_history)
-    if one_hour_model is None or len(hourly) != 16 * 6:
-        raise RuntimeError(f"TFT 1h returned {len(hourly)}/96 predictions")
-    print("TFT 1h: checkpoint and inference OK", flush=True)
+    ten = worker.forecast_10m(ten_minute_history)
+    if len(ten) != 16:
+        raise RuntimeError(f"XGBoost 10m returned {len(ten)}/16 turbines")
+    print("XGBoost 10m: model and inference OK", flush=True)
 
-    first_day = now.normalize() - pd.Timedelta(days=6)
-    daily_timestamps = pd.date_range(first_day, periods=7, freq="1D")
-    ten_minute_daily_timestamps = pd.date_range(first_day, periods=7 * 144, freq="10min")
-    daily_history = make_history(ten_minute_daily_timestamps)
-    daily = tft_live.complete_daily_history(daily_history)
-    one_day_model, _, _ = tft_live._runtime("1d")
-    day_forecast = tft_live.forecast_1d(daily)
-    if one_day_model is None or len(day_forecast) != 16:
-        raise RuntimeError(f"TFT 1d returned {len(day_forecast)}/16 predictions")
-    print("TFT 1d: checkpoint and inference OK", flush=True)
+    hourly = xgb_live.forecast_1h(ten_minute_history)
+    if len(hourly) != 16 * 6:
+        raise RuntimeError(f"XGBoost 1h returned {len(hourly)}/96 predictions")
+    print("XGBoost 1h: model and inference OK", flush=True)
 
-    one_week_model, _, _ = tft_live._runtime("1w")
-    weather = pd.DataFrame({
-        "timestamp": pd.date_range(daily_timestamps[-1] + pd.Timedelta(days=1), periods=7, freq="1D"),
-        "temperature_c": [27.0] * 7, "wind_speed_m_s": [8.5] * 7,
-        "wind_direction_deg": [135.0] * 7,
-    })
-    week_forecast = tft_live.forecast_1w(daily, weather)
-    if one_week_model is None or len(week_forecast) != 16 * 7:
-        raise RuntimeError(f"TFT 1w returned {len(week_forecast)}/112 predictions")
-    print("TFT 1w: checkpoint and inference OK", flush=True)
+    # Seven complete days ending yesterday, so live weather covers every lead.
+    yesterday = now.normalize() - pd.Timedelta(days=1)
+    stamps = pd.date_range(yesterday - pd.Timedelta(days=6), yesterday + pd.Timedelta(hours=23, minutes=50),
+                           freq="10min")
+    daily = xgb_live.complete_daily_history(make_history(stamps))
+    day = xgb_live.forecast_1d(daily, yesterday)
+    if len(day) != 16:
+        raise RuntimeError(f"XGBoost 1d returned {len(day)}/16 predictions")
+    print("XGBoost 1d: model, live weather and inference OK", flush=True)
+    week = xgb_live.forecast_1w(daily, yesterday)
+    if len(week) != 16 * 7:
+        raise RuntimeError(f"XGBoost 1w returned {len(week)}/112 predictions")
+    print("XGBoost 1w: model, live weather and inference OK", flush=True)
 
 
 if __name__ == "__main__":
