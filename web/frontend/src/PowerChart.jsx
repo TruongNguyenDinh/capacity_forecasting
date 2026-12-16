@@ -7,7 +7,7 @@ import {number,time,date} from './format.js';
 
 echarts.use([LineChart,GridComponent,TooltipComponent,LegendComponent,DataZoomComponent,CanvasRenderer]);
 
-export default function PowerChart({points=[], origin, horizon='10m'}) {
+export default function PowerChart({points=[], origin, horizon='10m', trial=null}) {
   const node = useRef(null), chart = useRef(null);
   useEffect(()=>{
     chart.current=echarts.init(node.current);
@@ -90,6 +90,11 @@ export default function PowerChart({points=[], origin, horizon='10m'}) {
     const wind=hasWind?[{id:'weather-wind',name:windName,type:'line',yAxisIndex:1,smooth:false,
       connectNulls:false,showSymbol:true,symbolSize:4,lineStyle:{width:1.5,type:'dotted'},itemStyle:{color:'#8a63c9'},
       data:visiblePoints.map(p=>[Date.parse(p.timestamp),p.weather_wind_m_s])}]:[];
+    // Trial (experimental) bulletin, drawn apart from the deployed model's lines.
+    const trialName=trial?.points?.length?`Thử nghiệm · ${trial.name}`:null;
+    const trialSeries=trialName?[{id:'trial',name:trialName,type:'line',step:dailyHorizon?false:'start',
+      connectNulls:false,showSymbol:dailyHorizon,symbolSize:5,lineStyle:{width:2,type:[6,4]},itemStyle:{color:'#c2378f'},
+      data:trial.points.map(p=>[Date.parse(p.timestamp),p.power_kw])}]:[];
     const label=p=>p.seriesId==='band-range'?`${p.seriesName}: ${number(p.value[2])}–${number(p.value[3])} kW`:
       p.seriesId==='weather-wind'?`${p.seriesName}: ${number(p.value[1],1)} m/s`:`${p.seriesName}: ${number(p.value[1])} kW`;
     const kwAxis={type:'value',name:'kW',nameTextStyle:{color:'#7c8a9b'},axisLabel:{formatter:value=>number(value),color:'#7c8a9b'},splitLine:{lineStyle:{color:'#edf1f5'}}};
@@ -97,7 +102,7 @@ export default function PowerChart({points=[], origin, horizon='10m'}) {
       animationDuration:250,
       textStyle:{fontFamily:'Inter, Segoe UI, sans-serif'},
       grid:{left:70,right:hasWind?58:30,top:45,bottom:96},
-      legend:{data:[...series.map(s=>s.name),...(hasBand?[bandName]:[]),...(hasWind?[windName]:[])],bottom:0,itemGap:25,textStyle:{color:'#586b80'}},
+      legend:{data:[...series.map(s=>s.name),...(hasBand?[bandName]:[]),...(trialName?[trialName]:[]),...(hasWind?[windName]:[])],bottom:0,itemGap:25,textStyle:{color:'#586b80'}},
       tooltip:{trigger:'axis',renderMode:'richText',confine:true,
         formatter: params=>[dailyHorizon?date(params[0]?.value[0],true):time(params[0]?.value[0],true),...params.filter(p=>p.value[1]!=null && !p.seriesId.startsWith('transition-') && p.seriesId!=='band-lower').map(label)].join('\n')},
       xAxis:{type:'time',minInterval:['1h','1d','1w'].includes(horizon)?cadence:undefined,
@@ -108,8 +113,8 @@ export default function PowerChart({points=[], origin, horizon='10m'}) {
       series:[...band,...series.map(s=>({name:s.name,type:'line',smooth:false,connectNulls:false,showSymbol:true,
         symbolSize:5,lineStyle:{width:2.5,type:['replay','past'].includes(s.kind)?'dashed':'solid'},itemStyle:{color:s.color},
         data:visiblePoints.map(p=>[Date.parse(p.timestamp),s.kind && category(p)!==s.kind ? null : p[s.key]]),
-      })), ...transitions, ...wind],
+      })), ...transitions, ...trialSeries, ...wind],
     },{replaceMerge:['series','yAxis']});
-  },[points,origin,horizon]);
+  },[points,origin,horizon,trial]);
   return <div className="power-chart" ref={node} role="img" aria-label="Biểu đồ công suất thực tế và dự báo theo thời gian"/>;
 }

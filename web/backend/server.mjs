@@ -184,7 +184,7 @@ const server = http.createServer(async (req,res) => {
     if(url.pathname==='/api/health' && req.method==='GET') return json(res,current ? 200 : 503,
       {ready:!!current,worker_running:!!worker.child,service_error:lastError});
     if(url.pathname.startsWith('/api/')) {
-      const publicReadPaths=new Set(['/api/health','/api/snapshot','/api/events','/api/history',
+      const publicReadPaths=new Set(['/api/health','/api/snapshot','/api/events','/api/history','/api/trial',
         '/api/export','/api/log','/api/log.csv']);
       const publicRead=req.method==='GET' && publicReadPaths.has(url.pathname);
       const user=['/api/v1/log','/api/v1/data'].includes(url.pathname)||publicRead
@@ -248,6 +248,15 @@ const server = http.createServer(async (req,res) => {
       if(url.pathname==='/api/admin/audit' && req.method==='GET') {
         requireAdmin(); return json(res,200,await auth.listAudit());
       }
+      // Trial (experimental) NSMO bulletins: developer log for ADMIN.
+      if(url.pathname==='/api/admin/trials' && req.method==='GET') {
+        requireAdmin(); return json(res,200,await worker.request('trial',{action:'summary'},60000));
+      }
+      if(url.pathname==='/api/admin/trials/detail' && req.method==='GET') {
+        requireAdmin();
+        return json(res,200,await worker.request('trial',{action:'detail',trial:url.searchParams.get('trial'),
+          days:Number(url.searchParams.get('days')||3)},60000));
+      }
       if(url.pathname.startsWith('/api/admin/reports'))
         return await reports.route({req,res,url,actor:requireAdmin(),readBody,json});
       if(req.method==='GET' && ['/api/v1/log','/api/v1/data'].includes(url.pathname)) {
@@ -284,6 +293,12 @@ const server = http.createServer(async (req,res) => {
       return;
     }
     if (url.pathname === '/api/snapshot') return json(res,200,message());
+    if (url.pathname === '/api/trial') {
+      const params=Object.fromEntries(['trial','start','end','resolution'].map(k=>[k,url.searchParams.get(k)||undefined]));
+      if(!params.start||!params.end) return json(res,400,{error:'start and end are required'});
+      try {return json(res,200,await worker.request('trial',{action:'series',...params},30000));}
+      catch(error) {return json(res,400,{error:error.message});}
+    }
     if (url.pathname === '/api/health') return json(res,current ? 200 : 503,
       {ready:!!current,worker_running:!!worker.child,service_error:lastError});
     if (['/api/log','/api/log.csv','/api/v1/log'].includes(url.pathname)) {

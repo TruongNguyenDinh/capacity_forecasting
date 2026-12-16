@@ -35,8 +35,14 @@ cp -a "${ROOT}/webapp/providers/__init__.py" "${ROOT}/webapp/providers/scada.py"
   "${ROOT}/webapp/providers/weather.py" "${APP}/webapp/providers/"
 cp -a "${ROOT}/webapp/service/__init__.py" "${ROOT}/webapp/service/store.py" \
   "${ROOT}/webapp/service/auth_store.py" "${ROOT}/webapp/service/xgb_live.py" \
-  "${ROOT}/webapp/service/worker.py" "${ROOT}/webapp/service/report.py" "${APP}/webapp/service/"
+  "${ROOT}/webapp/service/worker.py" "${ROOT}/webapp/service/report.py"   "${ROOT}/webapp/service/nsmo_trial.py" "${APP}/webapp/service/"
 cp -a "${ROOT}/models/__init__.py" "${APP}/models/"
+# Trial NSMO bulletins (experimental, until TRIAL_END): fitted curves + offline test results.
+mkdir -p "${APP}/models/nsmo_trial"
+for FILE in curves.json backtest.json; do
+  test -s "${ROOT}/models/nsmo_trial/${FILE}" || { echo "Missing models/nsmo_trial/${FILE}" >&2; exit 1; }
+  cp -a "${ROOT}/models/nsmo_trial/${FILE}" "${APP}/models/nsmo_trial/"
+done
 
 # Production models (all XGBoost; no PyTorch on the server):
 #   xgboost_short_horizon -> 10m (+10 min step) and 1h (six steps)

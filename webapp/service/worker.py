@@ -308,6 +308,13 @@ def infer():
                                 if one_week_records else None)
                 except Exception as error:
                     store.state(tft_1w_status='error', tft_1w_error=str(error)[:500])
+            # Trial NSMO bulletins: isolated so a failure never affects the deployed models.
+            try:
+                from webapp.service import nsmo_trial
+                trial = nsmo_trial.run(data)
+                store.state(trial_status=trial.get('status'), trial_error=None)
+            except Exception as error:
+                store.state(trial_status='error', trial_error=str(error)[:500])
             return store.state()
         except Exception as error:
             return store.state(inference_status='error', inference_error=str(error))
@@ -575,6 +582,10 @@ def handle(message):
         elif method == 'auth':
             params = message.get('params', {})
             result = auth_store.dispatch(params.get('action', ''), params)
+        elif method == 'trial':
+            from webapp.service import nsmo_trial
+            params = message.get('params', {})
+            result = nsmo_trial.dispatch(params.get('action', ''), params)
         elif method == 'report':
             from webapp.service import report
             params = message.get('params', {})
@@ -594,6 +605,8 @@ def main():
     auth_store.initialize()
     from webapp.service import report
     report.initialize()
+    from webapp.service import nsmo_trial
+    nsmo_trial.initialize()
     with ThreadPoolExecutor(max_workers=3) as pool:
         for line in sys.stdin:
             try:

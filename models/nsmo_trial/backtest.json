@@ -1,0 +1,300 @@
+{
+ "window": [
+  "2026-11-13",
+  "2026-11-27"
+ ],
+ "nsmo_day": {
+  "D+1": {
+   "trial": {
+    "count": 1440,
+    "mae_kw": 9663.297565196584,
+    "rmse_kw": 11682.090876705659,
+    "bias_kw": -1708.3110537982097,
+    "nmae_percent": 19.4824547685415
+   },
+   "xgboost_daily_flat": {
+    "count": 1440,
+    "mae_kw": 10068.857755916415,
+    "rmse_kw": 12138.704238019918,
+    "bias_kw": -1843.2004566525745,
+    "nmae_percent": 20.30011644337987
+   }
+  },
+  "D+2": {
+   "trial": {
+    "count": 1436,
+    "mae_kw": 11312.70998228315,
+    "rmse_kw": 13199.143226880802,
+    "bias_kw": -1967.361253815643,
+    "nmae_percent": 22.807883028796674
+   },
+   "xgboost_daily_flat": {
+    "count": 1436,
+    "mae_kw": 11640.27242609838,
+    "rmse_kw": 13607.402015357633,
+    "bias_kw": -1967.3612538156428,
+    "nmae_percent": 23.46829118164996
+   }
+  }
+ },
+ "nsmo_rt": {
+  "trial": {
+   "count": 5544,
+   "mae_kw": 5349.071684576418,
+   "rmse_kw": 8828.203980121589,
+   "bias_kw": 21.39488053902128,
+   "nmae_percent": 10.78441871890407
+  },
+  "persistence": {
+   "count": 5544,
+   "mae_kw": 5448.389850889851,
+   "rmse_kw": 8914.477703683895,
+   "bias_kw": 78.15115440115432,
+   "nmae_percent": 10.984656957439215
+  }
+ },
+ "nsmo_daily": {
+  "nsmo_day": {
+   "days": 15,
+   "threshold": 18.0,
+   "reference": "XGBoost 1 ng\u00e0y \u0111ang ch\u1ea1y",
+   "passed": 8,
+   "reference_passed": 5,
+   "mape": 19.4824547685415,
+   "reference_mape": 20.300116443379867,
+   "worst_day": {
+    "day": "2026-11-17",
+    "mape": 31.179116330651386,
+    "reference_mape": 31.14984600288598,
+    "measured": 96,
+    "threshold": 18.0
+   },
+   "rows": [
+    {
+     "day": "2026-11-14",
+     "mape": 10.630635757087484,
+     "reference_mape": 11.649202665025792,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-15",
+     "mape": 15.842953896608998,
+     "reference_mape": 20.377442479595217,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-16",
+     "mape": 28.71174825435209,
+     "reference_mape": 27.251235590689912,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-17",
+     "mape": 31.179116330651386,
+     "reference_mape": 31.14984600288598,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-18",
+     "mape": 25.13999209967716,
+     "reference_mape": 25.139992099677162,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-19",
+     "mape": 21.727446683366576,
+     "reference_mape": 21.727446683366555,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-20",
+     "mape": 30.971386692991235,
+     "reference_mape": 28.604618299306093,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-21",
+     "mape": 14.517002698776826,
+     "reference_mape": 14.517002698776821,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-22",
+     "mape": 10.963451741375698,
+     "reference_mape": 11.293436231305742,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-23",
+     "mape": 16.83618783190023,
+     "reference_mape": 22.125425555688683,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-24",
+     "mape": 19.24750407883003,
+     "reference_mape": 18.100279924363885,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-25",
+     "mape": 15.855698761862437,
+     "reference_mape": 17.1002435149594,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-26",
+     "mape": 17.34384284445189,
+     "reference_mape": 18.2117061656057,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-27",
+     "mape": 6.387278409568213,
+     "reference_mape": 5.759398050846592,
+     "measured": 96,
+     "threshold": 18.0
+    },
+    {
+     "day": "2026-11-28",
+     "mape": 26.882575446622255,
+     "reference_mape": 31.494470688604537,
+     "measured": 96,
+     "threshold": 18.0
+    }
+   ]
+  },
+  "nsmo_rt": {
+   "days": 14,
+   "threshold": 14.5,
+   "reference": "Gi\u1eef nguy\u00ean c\u00f4ng su\u1ea5t",
+   "passed": 14,
+   "reference_passed": 14,
+   "mape": 2.7119613484638023,
+   "reference_mape": 2.7042380712365595,
+   "worst_day": {
+    "day": "2026-11-15",
+    "mape": 4.658648187671511,
+    "reference_mape": 4.659673219086021,
+    "measured": 96,
+    "threshold": 14.5
+   },
+   "rows": [
+    {
+     "day": "2026-11-14",
+     "mape": 3.191363488200745,
+     "reference_mape": 3.1332605286738353,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-15",
+     "mape": 4.658648187671511,
+     "reference_mape": 4.659673219086021,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-16",
+     "mape": 2.074991022800459,
+     "reference_mape": 2.1235509072580645,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-17",
+     "mape": 3.2759903568828412,
+     "reference_mape": 3.332178259408602,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-18",
+     "mape": 0.6585190228424626,
+     "reference_mape": 0.6279401881720431,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-19",
+     "mape": 0.9025674191273237,
+     "reference_mape": 0.8418038754480288,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-20",
+     "mape": 3.4834557204161065,
+     "reference_mape": 3.431829637096774,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-21",
+     "mape": 0.4853655843974014,
+     "reference_mape": 0.4397681451612905,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-22",
+     "mape": 3.799752900810652,
+     "reference_mape": 3.7838821684587813,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-23",
+     "mape": 2.4206027188865096,
+     "reference_mape": 2.4349658378136207,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-24",
+     "mape": 4.505896241984487,
+     "reference_mape": 4.514483926971327,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-25",
+     "mape": 4.049719162151377,
+     "reference_mape": 4.079756104390682,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-26",
+     "mape": 3.044196112301188,
+     "reference_mape": 3.0816322244623655,
+     "measured": 96,
+     "threshold": 14.5
+    },
+    {
+     "day": "2026-11-27",
+     "mape": 1.4163909400201613,
+     "reference_mape": 1.374607974910394,
+     "measured": 96,
+     "threshold": 14.5
+    }
+   ]
+  }
+ },
+ "nsmo_week": {
+  "note": "Kh\u00f4ng \u0111\u1ee7 d\u1eef li\u1ec7u live \u0111\u1ec3 ki\u1ec3m tra tu\u1ea7n W+1 (c\u1ea7n d\u1ef1 b\u00e1o xa 6\u201313 ng\u00e0y); ch\u1ec9 \u0111\u00e1nh gi\u00e1 d\u1ea7n trong th\u1eddi gian th\u1eed nghi\u1ec7m."
+ }
+}

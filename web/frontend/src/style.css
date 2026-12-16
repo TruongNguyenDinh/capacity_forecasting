@@ -79,3 +79,13 @@
 .report-overlay-card strong{font-size:17px}.report-overlay-card small{color:#6b7d8f;font-size:13px}
 .report-spinner{width:48px;height:48px;border:5px solid #d6e6ee;border-top-color:#23948b;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:6px}
 @keyframes report-fade{from{opacity:0}to{opacity:1}}
+.trial-note{display:block;margin:6px 4px 0;color:#9b2c72}.trial-note strong{color:#c2378f}
+.devlog-head{border-left:5px solid #c2378f}.devlog-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#fbe7f3;color:#a3236f;font-size:11px;font-weight:700;letter-spacing:.08em;margin-bottom:8px}
+.devlog-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}.devlog-facts>div{padding:12px 14px;border:1px solid #e3e9ef;border-radius:10px;background:#fbfcfd}
+.devlog-facts small{display:block;color:#7c8a9b;font-size:11px;margin-bottom:4px}.devlog-facts strong{font-size:15px;color:#20354d}.devlog-facts em{display:block;font-style:normal;color:#7c8a9b;font-size:12px;margin-top:2px}
+.devlog-facts strong.running{color:#c2378f}.devlog-facts strong.closed{color:#6b7d8f}.devlog-facts.small strong{font-size:13px}
+.devlog-verdict{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.devlog-verdict.good{background:#e6f6ec;color:#23794a}.devlog-verdict.bad{background:#fdecea;color:#b03a2e}.devlog-verdict.neutral,.devlog-verdict.pending{background:#eef2f6;color:#586b80}
+.devlog-table td small{display:block;color:#7c8a9b;font-size:11px;font-weight:400}.devlog-table td.gain{color:#23794a;font-weight:600}.devlog-table td.loss{color:#b03a2e;font-weight:600}
+.devlog-chart{height:360px;width:100%}.devlog-controls{display:flex;gap:8px}.devlog-controls select{padding:8px 10px;border:1px solid #d7e1ea;border-radius:7px;background:#fff;font-size:12px}
+.devlog-nsmo{margin-top:18px;padding-top:14px;border-top:1px dashed #e3e9ef}.devlog-nsmo h3{font-size:14px;margin:0 0 10px;color:#20354d}.devlog-nsmo h3 small{font-weight:400;color:#7c8a9b;margin-left:8px}
+.devlog-days{margin-top:10px}.devlog-days summary{cursor:pointer;color:#2475d0;font-size:13px;margin-bottom:8px}

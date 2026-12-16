@@ -142,6 +142,19 @@ export default function App() {
       end:new Date(Date.parse(origin)+ahead).toISOString()};
   },[mode,from,to,origin,duration,dailySpan,weeklySpan,active,horizon,snapshot?.daily_origin,snapshot?.targets]);
   const revision=snapshot?.status?.last_success;
+  // Trial NSMO bulletin shown beside the deployed forecast (whole farm only).
+  const [trialSeries,setTrialSeries]=useState(null);
+  const trialId=horizon==='1d'?'nsmo_day':horizon==='1w'?'nsmo_week':'nsmo_rt';
+  useEffect(()=>{
+    setTrialSeries(null);
+    if(turbine||!range.start||!range.end)return;
+    const extra={nsmo_rt:5*3600000,nsmo_day:2*86400000,nsmo_week:7*86400000}[trialId];
+    const end=new Date(Math.max(Date.parse(range.end),Date.parse(origin||range.end))+(mode==='history'?0:extra)).toISOString();
+    const query=new URLSearchParams({trial:trialId,start:range.start,end,...(dailyHorizon?{resolution:'day'}:{})});
+    const controller=new AbortController();
+    fetch(`/api/trial?${query}`,{signal:controller.signal}).then(r=>r.ok?r.json():null).then(setTrialSeries).catch(()=>{});
+    return ()=>controller.abort();
+  },[range.start,range.end,trialId,turbine,revision,mode]);
   const generated=snapshot?.generated_at;
   const weeklyRange=useMemo(()=>previousCalendarWeek(snapshot?.daily_origin),[snapshot?.daily_origin]);
   useEffect(()=>{
@@ -273,7 +286,8 @@ export default function App() {
             <label>Từ<input type="datetime-local" step="600" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Đến<input type="datetime-local" step="600" value={to} onChange={e=>setTo(e.target.value)}/></label>
           </>}{horizon==='1d' && mode==='live' && <span className="muted">Mỗi điểm là công suất trung bình của một ngày; dự báo hồi cứu hiển thị nét đứt.</span>}{horizon==='1w' && mode==='live' && <span className="muted">2 tuần: tuần trước + tuần này · 3 tuần: thêm tuần kế tiếp · Thứ Hai–Chủ nhật</span>}<span className="muted">{loading?'Đang cập nhật…':'Cuộn để thu phóng · Kéo thanh dưới để tua'}</span></div>
           {historyError && <div className="notice error">{historyError}</div>}
-          <PowerChart points={history?.points || []} origin={dailyHorizon?snapshot?.daily_origin:origin} horizon={horizon}/>
+          <PowerChart points={history?.points || []} origin={dailyHorizon?snapshot?.daily_origin:origin} horizon={horizon} trial={trialSeries}/>
+          {!turbine&&trialSeries?.points?.length>0&&<small className="muted trial-note">Đường chấm hồng là <strong>bản thử nghiệm</strong> ({trialSeries.name}), chạy song song để đánh giá; không thay thế dự báo đang triển khai.{dailyHorizon?' Hiển thị trung bình ngày.':''}</small>}
           {history && !history.points.some(p=>p.actual!=null || p.predicted!=null) && <p className="muted">Chưa có bản ghi trong khoảng đã chọn.</p>}
           <div className="accuracy"><span>Đánh giá dự báo đã ghi <small>cùng thời điểm · khung đang xem</small></span>
             <div title="Sai số tuyệt đối trung bình">MAE<strong>{power(history?.metrics.mae)}</strong></div>
