@@ -34,8 +34,37 @@ def current_version():
 def version_for_horizon(horizon):
     if horizon == '10m':
         return current_version()
-    from webapp.service.xgb_live import model_version
-    return model_version(horizon)
+    from webapp.service.xgb_live import model_version, one_day_version
+    return one_day_version() if horizon == '1d' else model_version(horizon)
+
+
+def daily_lead(horizon):
+    """Days between origin and target of the published forecasts for ``horizon``."""
+    if horizon != '1d':
+        return 1
+    from webapp.service.xgb_live import one_day_lead
+    return one_day_lead()
+
+
+def publish_one_day(daily, farm_days):
+    """Issued 1-day forecast (DAILY_FORECAST_ISSUE_TIME): lead 2 from the last complete
+    day, saved from the issue time onwards; returns (origin, records of that origin)."""
+    from webapp.service import xgb_live
+
+    version, lead = xgb_live.one_day_version(), xgb_live.one_day_lead()
+    now = store.local_time()
+    complete = set(farm_days)
+    origin = xgb_live.one_day_issued_origin(farm_days[-1], now)
+    if origin in complete and not store.has_prediction(version, origin, '1d'):
+        # A forecast computed after its target day began is a hindsight replay.
+        kind = 'live' if now < origin + pd.Timedelta(days=lead) else 'replay'
+        store.save_prediction(version, xgb_live.forecast_1d_ahead(daily, origin, lead), kind, horizon='1d')
+    for days_back in range(1, 6):
+        past_origin = origin - pd.Timedelta(days=days_back)
+        if past_origin in complete and not store.has_prediction(version, past_origin, '1d'):
+            store.save_prediction(version, xgb_live.forecast_1d_ahead(daily, past_origin, lead),
+                                  'replay', horizon='1d')
+    return origin, store.predictions_for_origin(version, origin, '1d')
 
 
 def forecast_10m(window):
@@ -241,6 +270,10 @@ def infer():
                         replay_daily_forecasts(daily, daily_origin, one_day_version)
                     except Exception as error:
                         replay_error = str(error)[:500]
+                    # With an issue time the published forecast is the lead-2 one; the
+                    # lead-1 records above keep being stored as the fallback.
+                    if xgb_live.one_day_issue_time() is not None:
+                        _, one_day_records = publish_one_day(daily, farm_days)
                     store.state(tft_1d_status='ready', tft_1d_complete_days=daily_days,
                                 tft_1d_required_days=DAILY_REQUIRED_DAYS, tft_1d_error=None,
                                 tft_1d_replay_error=replay_error,
@@ -341,9 +374,12 @@ def snapshot():
     payload['ramp_risk'] = ramp_risk(rows, one_hour_rows)
     daily_actual_rows = store.latest_complete_daily()
     daily_origin = store.local_time(daily_actual_rows[0]['timestamp']) if daily_actual_rows else None
-    daily_forecast_rows = store.predictions_for_origin(one_day_version, daily_origin, '1d') if daily_origin and one_day_version != 'missing' else []
+    from webapp.service import xgb_live
+    one_day_lead = xgb_live.one_day_lead()
+    one_day_origin = xgb_live.one_day_issued_origin(daily_origin, store.local_time()) if daily_origin else None
+    daily_forecast_rows = store.predictions_for_origin(one_day_version, one_day_origin, '1d') if daily_origin and one_day_version != 'missing' else []
     daily_future = {r['turbine']:r for r in daily_forecast_rows}
-    daily_matched_rows = store.predictions(one_day_version, daily_origin, daily_origin, '1d') if daily_origin and one_day_version != 'missing' else []
+    daily_matched_rows = store.predictions(one_day_version, daily_origin, daily_origin, '1d', one_day_lead) if daily_origin and one_day_version != 'missing' else []
     daily_matched = {r['turbine']:r for r in daily_matched_rows}
     weekly_forecast_rows = store.predictions_for_origin(one_week_version, daily_origin, '1w') if daily_origin and one_week_version != 'missing' else []
     weekly_future = {}
@@ -373,9 +409,13 @@ def snapshot():
                    generated_at=store.wire_time(next(iter(following.values()))['generated_at']) if following else None,
                    targets={'10m':store.wire_time(origin+pd.Timedelta(minutes=10)),
                             '1h':store.wire_time(origin+pd.Timedelta(hours=1)),
-                            '1d':store.wire_time(daily_origin+pd.Timedelta(days=1)) if daily_origin else None,
+                            '1d':store.wire_time(one_day_origin+pd.Timedelta(days=one_day_lead)) if daily_origin else None,
+                            '1w_start':store.wire_time(daily_origin+pd.Timedelta(days=1)) if daily_origin else None,
                             '1w':store.wire_time(daily_origin+pd.Timedelta(days=7)) if daily_origin else None},
-                   daily_origin=store.wire_time(daily_origin) if daily_origin else None)
+                   daily_origin=store.wire_time(daily_origin) if daily_origin else None,
+                   one_day_origin=store.wire_time(one_day_origin) if one_day_origin is not None else None,
+                   one_day_issue_time=(lambda t: f'{int(t.total_seconds()//3600):02d}:{int(t.total_seconds()%3600//60):02d}'
+                                       if t is not None else None)(xgb_live.one_day_issue_time()))
     return payload
 
 
@@ -388,7 +428,8 @@ def history(params, measurements=None, forecasts=None, experiment_forecasts=None
     if turbine not in range(17):
         raise ValueError('Turbine must be 0 (farm) or 1..16')
     measurements = store.measurements(start,end) if measurements is None else measurements
-    forecasts = store.predictions(version_for_horizon(horizon),start,end,horizon) if forecasts is None else forecasts
+    forecasts = (store.predictions(version_for_horizon(horizon),start,end,horizon,daily_lead(horizon))
+                 if forecasts is None else forecasts)
     experiment_forecasts = []
     if params.get('turbine_series') == '1':
         maximum = pd.Timedelta(days=21 if horizon == '1w' else 7) if horizon in ('1d', '1w') else pd.Timedelta(hours=1)
@@ -493,7 +534,7 @@ def export(params):
         rows = store.measurements(start,end)
     else:
         rows = [dict(row, model_name=f'XGBoost {horizon}') for row in
-                store.predictions(version_for_horizon(horizon),start,end,horizon)]
+                store.predictions(version_for_horizon(horizon),start,end,horizon,daily_lead(horizon))]
     turbine = int(params.get('turbine',0))
     if turbine not in range(17):
         raise ValueError('Invalid turbine')
@@ -534,6 +575,10 @@ def handle(message):
         elif method == 'auth':
             params = message.get('params', {})
             result = auth_store.dispatch(params.get('action', ''), params)
+        elif method == 'report':
+            from webapp.service import report
+            params = message.get('params', {})
+            result = report.dispatch(params.get('action', ''), params)
         else:
             raise ValueError('Unknown worker method')
         response = {'id':request_id,'result':result}
@@ -547,6 +592,8 @@ def handle(message):
 def main():
     store.initialize()
     auth_store.initialize()
+    from webapp.service import report
+    report.initialize()
     with ThreadPoolExecutor(max_workers=3) as pool:
         for line in sys.stdin:
             try:

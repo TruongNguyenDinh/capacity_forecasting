@@ -1,5 +1,7 @@
 # Wind Farm Capacity Forecasting
 
+**Chạy và triển khai EC2:** xem [`DEPLOY.md`](DEPLOY.md) (tiếng Việt).
+
 ## React Dashboard
 
 The React dashboard and persistent Node/Python forecasting service are in `web/`.

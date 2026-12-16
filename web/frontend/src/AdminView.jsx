@@ -1,8 +1,10 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {api,post} from './api.js';
 import {time} from './format.js';
+import ReportAdmin from './ReportAdmin.jsx';
 
 export default function AdminView() {
+  const [section,setSection]=useState(window.location.pathname.startsWith('/admin/report')?'report':'accounts');
   const [users,setUsers]=useState([]),[resets,setResets]=useState([]),[requests,setRequests]=useState([]),[tokens,setTokens]=useState([]),[audit,setAudit]=useState([]);
   const [expanded,setExpanded]=useState(null),[username,setUsername]=useState(''),[email,setEmail]=useState('');
   const [initial,setInitial]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -25,7 +27,11 @@ export default function AdminView() {
     catch(err){setError(err.message);}finally{setBusy(false);}
   }
   const activeAdmins=users.filter(user=>user.role==='ADMIN'&&!user.locked_at&&!user.deleted_at).length;
-  return <main className="admin-page"><div className="heading"><div><div className="eyebrow">QUẢN TRỊ HỆ THỐNG · CHỈ ADMIN</div><h1>Tài khoản và quyền API</h1><p>Tạo user, quản lý truy cập, yêu cầu đặt lại mật khẩu và API token.</p></div><span className="admin-count">{users.length} tài khoản</span></div>
+  const showSection=next=>{setSection(next);window.history.replaceState({},'',{report:'/admin/report'}[next]||'/admin/users');};
+  return <main className="admin-page"><div className="heading"><div><div className="eyebrow">QUẢN TRỊ HỆ THỐNG · CHỈ ADMIN</div>{section==='report'?<><h1>Báo cáo tự động</h1><p>Báo cáo ngày, báo cáo tuần và email gửi tự động.</p></>:<><h1>Tài khoản và quyền API</h1><p>Tạo user, quản lý truy cập, yêu cầu đặt lại mật khẩu và API token.</p></>}</div>{section==='accounts'&&<span className="admin-count">{users.length} tài khoản</span>}</div>
+    <div className="tabs admin-tabs">{[['accounts','Tài khoản','Người dùng, mật khẩu, API token'],['report','Report','Báo cáo và email gửi tự động']].map(([id,label,hint])=>
+      <button key={id} className={section===id?'active':''} onClick={()=>showSection(id)}>{label}<span>{hint}</span></button>)}</div>
+    {section==='report'?<ReportAdmin/>:<>
     {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
     <section className="panel admin-section"><div className="section-top"><div><div className="eyebrow">TÀI KHOẢN</div><h2>Người dùng</h2></div></div>
       <form className="admin-create-form" onSubmit={createUser}><label>Tên đăng nhập<input value={username} onChange={e=>setUsername(e.target.value)} pattern="[A-Za-z0-9_.-]{3,40}" required/></label><label>Gmail đã xác nhận<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><button className="primary" disabled={busy}>+ Tạo tài khoản</button></form>
@@ -44,5 +50,6 @@ export default function AdminView() {
       {tokens.map(token=><div className="admin-queue-row" key={token.token_hash}><div><strong>{token.username} · {token.name}</strong><small>{token.scope} · tạo {time(token.created_at,true)} · dùng gần nhất {time(token.last_used_at,true)||'chưa dùng'} · {token.revoked_at?'đã thu hồi':'đang hoạt động'}</small></div>{!token.revoked_at&&<button className="secondary danger-button" disabled={busy} onClick={()=>act(`/api/admin/api-tokens/${token.token_hash}/revoke`,{},'Thu hồi token này ngay?')}>Thu hồi</button>}</div>)}
     </section>
     <section className="panel admin-section"><div className="eyebrow">AUDIT LOG</div><h2>Hoạt động gần đây</h2><div className="audit-list">{audit.slice(0,30).map(row=><div className="audit-row" key={row.id}><span>{time(row.created_at,true)}</span><strong>{row.action}</strong><span>{row.actor||'Hệ thống'}{row.subject?` → ${row.subject}`:''}</span></div>)}</div></section>
+    </>}
   </main>;
 }

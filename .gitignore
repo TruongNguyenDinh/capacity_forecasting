@@ -42,3 +42,6 @@ key/
 /models/**/*.joblib
 /models/**/*predictions.csv.gz
 /logs/*.log
+/release/
+/docs/final/
+/docs/news/

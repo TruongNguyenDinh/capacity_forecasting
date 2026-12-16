@@ -125,7 +125,7 @@ export default function TableView({snapshot,connected,onSelectTurbine}){
           {head('+10m',time(targets['10m']),'m10')}
           {head('+1h',time(targets['1h']),'h1')}
           {head('+1 ngày',`TB ${date(targets['1d'])}`,'d1')}
-          {head('+1 tuần',`TB ${date(targets['1d'])}–${date(targets['1w'])}`,'w1')}
+          {head('+1 tuần',`TB ${date(targets['1w_start']||targets['1d'])}–${date(targets['1w'])}`,'w1')}
         </tr></thead>
         <tbody>
           <Row total name="Tất cả" status="16 turbine" actual={farm.actual} daily={farm.daily} values={farm.values} capacity={FARM_KW} view={view}/>

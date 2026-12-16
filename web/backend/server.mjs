@@ -6,6 +6,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { PythonWorker } from './python.mjs';
 import {createAuthService} from './auth.mjs';
 import {createMailer} from './mail.mjs';
+import {createReportService} from './reports.mjs';
 
 const dist = path.resolve(fileURLToPath(new URL('../frontend/dist/', import.meta.url)));
 const port = Number(process.env.PORT || 8502);
@@ -13,14 +14,30 @@ const pollMs = Math.max(10000, Number(process.env.SCADA_POLL_MS || 30000));
 const worker = new PythonWorker();
 const mailer=createMailer(process.env);
 const auth=createAuthService({worker,env:process.env,mailer});
+const reports=createReportService({worker,mailer,env:process.env});
 const clients = new Map();
 let current = null, lastError = null, timer, shuttingDown = false;
 let cloudLastSent = '', cloudPushInFlight = false;
 let historyImportAttempted = false;
+let reportTimer;
+// Per-IP cap on /api/* requests (fixed window). Token-protected /api/v1/* is exempt.
+const rateLimitMax = Math.max(1, Number(process.env.RATE_LIMIT_MAX || 200));
+const rateLimitWindowMs = Math.max(1000, Number(process.env.RATE_LIMIT_WINDOW_MS || 60*60*1000));
+const requestCounts = new Map();
 
 function json(res, status, body) {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(body));
+}
+/** Count one request for `ip`; returns ms to wait when over the limit, else 0. */
+function rateLimitWait(ip, now=Date.now()) {
+  if (requestCounts.size > 10000)
+    for (const [key,item] of requestCounts) if (now-item.start >= rateLimitWindowMs) requestCounts.delete(key);
+  let record = requestCounts.get(ip);
+  if (!record || now-record.start >= rateLimitWindowMs) {record = {start:now,count:0}; requestCounts.set(ip,record);}
+  if (record.count >= rateLimitMax) return record.start+rateLimitWindowMs-now;
+  record.count++;
+  return 0;
 }
 async function readBody(req) {
   let raw='',size=0;
@@ -130,6 +147,15 @@ const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset
 const server = http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url,'http://localhost');
+    if (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/v1/')) {
+      const wait = rateLimitWait(req.socket?.remoteAddress || 'unknown');
+      // Signed-in ADMIN sessions are never limited; only checked once an IP is over the cap.
+      const admin = wait > 0 && (await auth.authenticate(req).catch(()=>null))?.role === 'ADMIN';
+      if (wait > 0 && !admin) {
+        res.setHeader('Retry-After', String(Math.ceil(wait/1000)));
+        return json(res,429,{error:'Quá nhiều yêu cầu từ địa chỉ này, vui lòng thử lại sau'});
+      }
+    }
     const isWrite=['POST','PUT','PATCH','DELETE'].includes(req.method);
     if(isWrite && !auth.verifyOrigin(req)) return json(res,403,{error:'Cross-origin request denied'});
 
@@ -222,6 +248,8 @@ const server = http.createServer(async (req,res) => {
       if(url.pathname==='/api/admin/audit' && req.method==='GET') {
         requireAdmin(); return json(res,200,await auth.listAudit());
       }
+      if(url.pathname.startsWith('/api/admin/reports'))
+        return await reports.route({req,res,url,actor:requireAdmin(),readBody,json});
       if(req.method==='GET' && ['/api/v1/log','/api/v1/data'].includes(url.pathname)) {
         const supplied=(req.headers.authorization||'').startsWith('Bearer ')?req.headers.authorization.slice(7):'';
         const legacyToken=process.env.LOG_API_TOKEN;
@@ -343,10 +371,12 @@ server.listen(port, process.env.HOST || '0.0.0.0', async () => {
   // First use persisted data, then fetch the cloud without involving browsers.
   await refresh();
   tick();
+  // shutdown() may already have run while the first refresh was awaited.
+  if(!shuttingDown && process.env.REPORT_SCHEDULER!=='0') reportTimer=setInterval(()=>void reports.tick(),30000);
 });
 function shutdown() {
   shuttingDown = true;
-  clearTimeout(timer); clearInterval(heartbeat);
+  clearTimeout(timer); clearInterval(heartbeat); clearInterval(reportTimer);
   for (const client of clients.keys()) client.end();
   worker.close(); server.close();
 }

@@ -19,7 +19,7 @@ npm run build
 
 cp -a "${ROOT}/web/backend/admin.mjs" "${ROOT}/web/backend/auth.mjs" \
   "${ROOT}/web/backend/mail.mjs" "${ROOT}/web/backend/python.mjs" \
-  "${ROOT}/web/backend/server.mjs" "${APP}/web/backend/"
+  "${ROOT}/web/backend/server.mjs" "${ROOT}/web/backend/reports.mjs" "${APP}/web/backend/"
 cp -a "${ROOT}/web/frontend/src" "${APP}/web/frontend/"
 cp -a "${ROOT}/web/frontend/index.html" "${APP}/web/frontend/"
 cp -a "${ROOT}/web/frontend/dist" "${APP}/web/frontend/"
@@ -28,13 +28,14 @@ cp -a "${ROOT}/web/deploy/requirements-ec2.txt" "${ROOT}/web/deploy/wind-dashboa
   "${ROOT}/web/deploy/wind-dashboard-ec2.service" "${ROOT}/web/deploy/setup-ec2.sh" \
   "${ROOT}/web/deploy/check-models.py" "${APP}/web/deploy/"
 cp -a "${ROOT}/web/deploy/README-EC2.md" "${APP}/README.md"
+cp -a "${ROOT}/DEPLOY.md" "${APP}/DEPLOY.md"
 
 cp -a "${ROOT}/webapp/__init__.py" "${APP}/webapp/"
 cp -a "${ROOT}/webapp/providers/__init__.py" "${ROOT}/webapp/providers/scada.py" \
   "${ROOT}/webapp/providers/weather.py" "${APP}/webapp/providers/"
 cp -a "${ROOT}/webapp/service/__init__.py" "${ROOT}/webapp/service/store.py" \
   "${ROOT}/webapp/service/auth_store.py" "${ROOT}/webapp/service/xgb_live.py" \
-  "${ROOT}/webapp/service/worker.py" "${APP}/webapp/service/"
+  "${ROOT}/webapp/service/worker.py" "${ROOT}/webapp/service/report.py" "${APP}/webapp/service/"
 cp -a "${ROOT}/models/__init__.py" "${APP}/models/"
 
 # Production models (all XGBoost; no PyTorch on the server):

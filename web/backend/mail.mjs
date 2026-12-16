@@ -8,8 +8,26 @@ export function createMailer(env=process.env) {
     secure:Number(env.SMTP_PORT)===465,
     auth:{user:env.SMTP_USER,pass:env.SMTP_PASS},
   }) : null;
+  const reportTransport=env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS ? (transport || nodemailer.createTransport({
+    host:env.SMTP_HOST,
+    port:Number(env.SMTP_PORT),
+    secure:Number(env.SMTP_PORT)===465,
+    auth:{user:env.SMTP_USER,pass:env.SMTP_PASS},
+  })) : null;
   return {
     ready,
+    reportReady:!!reportTransport,
+    /** Report email; attachments are absolute file paths written by the report worker. */
+    async sendReport({to,cc=[],bcc=[],subject,text,html,attachments=[],sender_name}) {
+      if(!reportTransport) throw new Error('Chưa cấu hình máy chủ gửi email (SMTP)');
+      const address=env.SMTP_FROM || env.SMTP_USER;
+      await reportTransport.sendMail({
+        from:sender_name ? {name:sender_name,address:address.replace(/^.*<([^>]+)>.*$/,'$1')} : address,
+        to,cc,bcc,subject,text,html,
+        headers:{'Auto-Submitted':'auto-generated','X-Auto-Response-Suppress':'All'},
+        attachments:attachments.map(file=>({filename:file.split('/').pop(),path:file})),
+      });
+    },
     async sendReset({to,username,resetUrl,expiresMinutes}) {
       if(!transport) throw new Error('Email delivery is not configured');
       await transport.sendMail({

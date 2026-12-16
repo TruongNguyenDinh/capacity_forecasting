@@ -154,19 +154,21 @@ def save_prediction(version, frame, kind, horizon='10m'):
         db.execute('DELETE FROM forecast_records WHERE origin < ?', (cutoff,))
 
 
-def predictions(version, start, end, horizon='10m'):
+def predictions(version, start, end, horizon='10m', daily_lead=1):
+    """Best forecast per (target, turbine). ``daily_lead``: days between origin and target for 1d."""
     with connection() as db:
         return [dict(row) for row in db.execute("""WITH ranked AS (
             SELECT *, ROW_NUMBER() OVER (PARTITION BY target,turbine
                 ORDER BY CASE WHEN kind='live' THEN 0 ELSE 1 END,origin DESC,generated_at DESC) AS rank
             FROM forecast_records WHERE model_version=? AND horizon=? AND target>=? AND target<=?
               AND (horizon!='1h' OR datetime(origin,'+60 minutes')=datetime(target))
-              AND (horizon!='1d' OR datetime(origin,'+1 day')=datetime(target))
+              AND (horizon!='1d' OR datetime(origin,?)=datetime(target))
               AND (horizon!='1w' OR kind='live' OR datetime(origin,'+1 day')=datetime(target))
         ) SELECT model_version,horizon,origin,target,turbine,power,generated_at,kind,
                  power_low,power_high,weather_wind_m_s FROM ranked
           WHERE rank=1 ORDER BY target,turbine""",
-          (version, horizon, local_time(start).isoformat(), local_time(end).isoformat()))]
+          (version, horizon, local_time(start).isoformat(), local_time(end).isoformat(),
+           f'+{int(daily_lead)} day'))]
 
 
 def predictions_for_origin(version, origin, horizon):

@@ -4,3 +4,6 @@ pandas==2.3.3
 xgboost-cpu==3.2.0
 # XGBoost's XGBRegressor wrapper (used to load the models) requires scikit-learn.
 scikit-learn==1.7.2
+# Daily/weekly plant reports (.docx and .pdf; the weekly chart is drawn with Pillow).
+python-docx==1.2.0
+reportlab==5.1.0

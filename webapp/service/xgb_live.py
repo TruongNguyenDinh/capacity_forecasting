@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 from functools import lru_cache
 from pathlib import Path
@@ -253,3 +254,43 @@ def forecast_1d(daily: pd.DataFrame, origin: pd.Timestamp) -> pd.DataFrame:
 
 def forecast_1w(daily: pd.DataFrame, origin: pd.Timestamp) -> pd.DataFrame:
     return _daily_forecast(daily, origin, 7)
+
+
+# Published 1-day forecast. Unset: the lead-1 forecast for D+1 computed right after day D
+# closes (~23:50). DAILY_FORECAST_ISSUE_TIME=HH:MM: issued at that time on day D for D+1,
+# i.e. lead 2 from the last complete day D-1 (same model, no retraining). Stored under its
+# own version ("<model>-l2") so it never mixes with the lead-1 history, which keeps being
+# computed alongside; removing the variable switches back without a gap.
+def one_day_issue_time() -> pd.Timedelta | None:
+    value = os.environ.get("DAILY_FORECAST_ISSUE_TIME", "").strip()
+    if not value:
+        return None
+    hours, _, minutes = value.partition(":")
+    if not (hours.isdigit() and minutes.isdigit() and int(hours) < 24 and int(minutes) < 60):
+        raise ValueError("DAILY_FORECAST_ISSUE_TIME must be HH:MM")
+    return pd.Timedelta(hours=int(hours), minutes=int(minutes))
+
+
+def one_day_lead() -> int:
+    return 2 if one_day_issue_time() is not None else 1
+
+
+def one_day_version() -> str:
+    base = model_version("1d")
+    return base if base == "missing" or one_day_lead() == 1 else f"{base}-l2"
+
+
+def one_day_issued_origin(latest_day: pd.Timestamp, now: pd.Timestamp) -> pd.Timestamp:
+    """Origin of the newest published 1-day forecast given the last complete day."""
+    latest_day = pd.Timestamp(latest_day).normalize()
+    issue = one_day_issue_time()
+    if issue is None or now >= latest_day + pd.Timedelta(days=1) + issue:
+        return latest_day
+    return latest_day - pd.Timedelta(days=1)
+
+
+def forecast_1d_ahead(daily: pd.DataFrame, origin: pd.Timestamp, lead: int) -> pd.DataFrame:
+    """Only the target day origin + lead (bands and adaptive scale as in forecast_1w)."""
+    result = _daily_forecast(daily, origin, lead)
+    target = pd.Timestamp(origin).normalize() + pd.Timedelta(days=lead)
+    return result[result.target_timestamp.eq(target)].reset_index(drop=True)

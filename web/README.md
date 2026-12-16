@@ -64,6 +64,10 @@ Gói chỉ chứa mã web/runtime, hai mô hình XGBoost sản xuất (kèm danh
 | `AUTH_DB` | `logs/auth.sqlite3` | Database riêng cho tài khoản, phiên và API token |
 | `SCADA_OFFLINE` | chưa đặt | Đặt `1` để kiểm tra bằng dữ liệu đã lưu |
 | `OPEN_METEO_API_KEY` | chưa đặt | Dùng Open-Meteo customer API khi có giấy phép thương mại; để trống thì dùng API công khai cho đánh giá local |
+| `RATE_LIMIT_MAX` | `200` | Số request `/api/*` tối đa mỗi địa chỉ IP trong một cửa sổ; vượt thì trả `429` kèm `Retry-After`. `/api/v1/*` (có token) và file giao diện không bị tính |
+| `RATE_LIMIT_WINDOW_MS` | `3600000` | Độ dài cửa sổ đếm (mặc định 1 giờ) |
+| `REPORT_DIR` | `logs/reports` | Thư mục lưu file báo cáo .docx/.pdf (không bị xóa theo chu kỳ 45 ngày) |
+| `REPORT_SCHEDULER` | `1` | Đặt `0` để tắt lịch gửi báo cáo tự động (vẫn xuất tay được) |
 
 ### Đầu vào dự báo 1 tuần
 
@@ -120,6 +124,14 @@ node backend/admin.mjs reset-password operator01
 - Với systemd, đặt secrets trong `/etc/wind-dashboard/auth.env` với quyền đọc hạn chế cho user service, rồi restart dịch vụ. Có mẫu tên biến tại `.env.example`; Node không tự đọc file `.env`.
 - Khi dùng HTTPS, đặt `APP_BASE_URL` thành `https://...`; session cookie sẽ có cờ `Secure`. Không dùng reset email trên deployment trước khi cấu hình SMTP và URL chính xác.
 - Bearer token người dùng gửi tới `/api/v1/log` giống token dùng chung: `Authorization: Bearer <token>`. Khi thu hồi token, quyền truy cập bị ngắt ngay.
+
+### Báo cáo tự động (Quản trị › Report)
+
+- Mỗi ngày vào giờ gửi (mặc định 01:00 giờ Việt Nam) máy chủ lập báo cáo ngày của hôm trước; thứ Hai gửi kèm báo cáo tuần (dự báo thứ Hai – Chủ nhật, đối chiếu tuần trước). Một email, đính kèm .docx và .pdf.
+- Số liệu lấy từ SCADA và dự báo đã lưu (`webapp/service/report.py`); thông tin đơn vị, người ký, người nhận, mẫu email và đội hỗ trợ do ADMIN nhập ở tab Report, lưu trong `report_settings` của `FORECAST_DB`.
+- Gửi email cần `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (không cần `APP_BASE_URL`). Gửi lỗi thì tự gửi lại sau 15 phút, tối đa 3 lần; ADMIN có thể bấm Gửi lại.
+- “Tải về” lập bản xem trước không cấp số; “Gửi email ngay” cấp số chính thức (đánh riêng cho báo cáo ngày và tuần, từ 001 mỗi năm). Ngày chưa kết thúc thì số liệu chốt đến lúc bấm.
+- Khởi động lần đầu sau giờ gửi thì bắt đầu gửi từ hôm sau. Chưa có chữ ký số: ô ký ghi “Văn bản được lập tự động từ hệ thống”.
 
 ## Kiểm tra
 
