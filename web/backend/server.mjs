@@ -18,7 +18,6 @@ const reports=createReportService({worker,mailer,env:process.env});
 const clients = new Map();
 let current = null, lastError = null, timer, shuttingDown = false;
 let cloudLastSent = '', cloudPushInFlight = false;
-let historyImportAttempted = false;
 let reportTimer;
 // Per-IP cap on /api/* requests (fixed window). Token-protected /api/v1/* is exempt.
 const rateLimitMax = Math.max(1, Number(process.env.RATE_LIMIT_MAX || 200));
@@ -123,19 +122,9 @@ async function refresh() {
 async function tick() {
   if (shuttingDown) return;
   try {
-    if (process.env.SCADA_OFFLINE !== '1') {
-      const synced = await worker.request('sync');
-      if (!historyImportAttempted) {
-        historyImportAttempted = true;
-        try {
-          const imported = await worker.request('bootstrap',
-            {preserve_timestamp:synced.source_timestamp},45000);
-          if (!imported.ok) console.warn(`[history import] ${imported.error}`);
-        } catch (error) {
-          console.warn(`[history import] ${error.message}`);
-        }
-      }
-    }
+    // History is built only from these polls (no cloud import); each horizon
+    // unlocks once the stored history covers its required samples.
+    if (process.env.SCADA_OFFLINE !== '1') await worker.request('sync');
     await refresh();
   } catch (error) {lastError = error.message; publish();}
   finally {if (!shuttingDown) timer = setTimeout(tick, pollMs);}

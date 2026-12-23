@@ -9,7 +9,7 @@ This archive runs the React dashboard, Node.js API, SQLite history/auth stores, 
 - The feature-building modules shared with training. No training tables are needed at runtime.
 - The minimal Python dependency list, setup script, systemd service, and this guide.
 
-The archive excludes source research files, notebooks, validation predictions, unused model experiments, the old Streamlit app, local virtual environments, `node_modules`, credentials, and local SQLite databases. EC2 imports SCADA history from the configured logger once at startup and then polls the Google Sheet; its SQLite files are created under `/var/lib/wind-dashboard`.
+The archive excludes source research files, notebooks, validation predictions, unused model experiments, the old Streamlit app, local virtual environments, `node_modules`, credentials, and local SQLite databases. EC2 builds its SCADA history only by polling the Google Sheet; its SQLite files are created under `/var/lib/wind-dashboard`.
 
 ## EC2 recommendation and network
 
@@ -100,7 +100,7 @@ curl -I http://127.0.0.1:8502/
 sudo journalctl -u wind-dashboard -n 100 --no-pager
 ```
 
-The health endpoint reports whether a snapshot is ready and whether the Python worker is running. At the first start, the service attempts a one-time history import from `SCADA_LOGGER_URL`; ongoing realtime collection comes from the Google Sheet every 30 seconds. It needs outbound internet access. A network timeout during the one-time import does not prevent the worker from retrying SCADA polling; already saved EC2 history remains available.
+The health endpoint reports whether a snapshot is ready and whether the Python worker is running. SCADA collection comes from the Google Sheet every 30 seconds; it needs outbound internet access. History is built only from the Google Sheet polls (no cloud import). Each horizon unlocks once enough history exists: 10m and 1h need 144 contiguous 10-minute samples for all 16 turbines (24 h); 1d and 1w need 7 complete days. Missed samples are never back-filled, so a gap restarts the 144-sample count.
 
 The 1d and 1w forecasts need a complete SCADA day for all 16 turbines as the origin and at least seven complete farm days in the last 40 days. They call the Open-Meteo Previous Runs API (free, non-commercial terms) about three times per hour, one request per weather model; the 1h model also uses it but still forecasts if weather is unavailable.
 
