@@ -12,8 +12,7 @@ import numpy as np
 import pandas as pd
 
 from webapp.providers.scada import (
-    fetch_logger_history, fetch_scada_snapshot, record_history,
-    record_snapshot, load_history, contiguous_history,
+    fetch_scada_snapshot, record_snapshot, load_history, contiguous_history,
 )
 from webapp.service import store
 from webapp.service import auth_store
@@ -101,25 +100,6 @@ def sync():
                 'latest': store.wire_time(latest_rows[0]['timestamp']) if latest_rows else None,
                 'source_timestamp': store.wire_time(source_timestamp),
                 'error': sheet_error}
-
-
-def bootstrap(params):
-    """Import cloud history once per Node startup; realtime sync is separate."""
-    store.state(history_bootstrap_last_attempt=store.wire_time(store.local_time()))
-    try:
-        frame = fetch_logger_history(timeout=25, mask_invalid_power=False)
-        if frame.empty:
-            raise ValueError('Cloud export is empty')
-        preserve = params.get('preserve_timestamp')
-        if preserve:
-            frame = frame.loc[frame.timestamp.ne(store.local_time(preserve))]
-        imported = record_history(frame, path=store.DB_PATH) if not frame.empty else 0
-        store.state(history_bootstrapped_at=store.wire_time(store.local_time()),
-                    history_bootstrap_error=None)
-        return {'ok': True, 'rows': imported}
-    except Exception as error:
-        store.state(history_bootstrap_error=str(error))
-        return {'ok': False, 'error': str(error)}
 
 
 def input_window(data, origin, required, keep_high_power=False):
@@ -570,7 +550,7 @@ def handle(message):
         method = message.get('method')
         if method in ('snapshot','sync','infer'):
             result = globals()[method]()
-        elif method in ('history','export','log','bootstrap'):
+        elif method in ('history','export','log'):
             result = globals()[method](message.get('params',{}))
         elif method == 'auth':
             params = message.get('params', {})

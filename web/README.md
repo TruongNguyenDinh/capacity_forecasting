@@ -1,6 +1,6 @@
 # Wind Farm · React + Node.js
 
-Dashboard chạy các mô hình XGBoost sản xuất cho cả bốn tab (10 phút, 1 giờ, 1 ngày, 1 tuần). Node.js phục vụ React, đọc mẫu Realtime từ Google Sheet SCADA mỗi 30 giây và đẩy kết quả qua SSE cho mọi trình duyệt. Mỗi lần khởi động web, export lịch sử từ logger cloud chỉ được tải một lần vào SQLite; các chu kỳ sau chỉ đọc Google Sheet. Một tiến trình Python duy trì model trong bộ nhớ và xử lý SQLite. Không có bước train khi khởi động web. Cách chọn và đánh giá mô hình: xem `README.md` ở thư mục gốc, mục *Production forecasting models*.
+Dashboard chạy các mô hình XGBoost sản xuất cho cả bốn tab (10 phút, 1 giờ, 1 ngày, 1 tuần). Node.js phục vụ React, đọc mẫu Realtime từ Google Sheet SCADA mỗi 30 giây và đẩy kết quả qua SSE cho mọi trình duyệt. Lịch sử chỉ được tự tổng hợp từ các lần đọc Google Sheet (không tải lịch sử từ cloud). Mỗi kỳ hạn chỉ mở khi đủ dữ liệu: 10 phút và 1 giờ cần 144 mẫu 10 phút liên tục của cả 16 tuabin (24 giờ); 1 ngày và 1 tuần cần 7 ngày hoàn chỉnh. Mẫu bị lỡ không được bổ sung, nên khoảng trống làm việc đếm 144 mẫu bắt đầu lại. Một tiến trình Python duy trì model trong bộ nhớ và xử lý SQLite. Không có bước train khi khởi động web. Cách chọn và đánh giá mô hình: xem `README.md` ở thư mục gốc, mục *Production forecasting models*.
 
 ## Chạy trên máy hiện tại (WSL)
 
@@ -58,7 +58,6 @@ Gói chỉ chứa mã web/runtime, hai mô hình XGBoost sản xuất (kèm danh
 | `PORT` | `8502` | Cổng Node |
 | `HOST` | `0.0.0.0` | Địa chỉ lắng nghe |
 | `PYTHON_BIN` | `.venv/bin/python` ở root repo | Python có thư viện ML |
-| `SCADA_LOGGER_URL` | `http://54.224.71.217` | Export lịch sử, tải một lần khi khởi động web |
 | `SCADA_POLL_MS` | `30000` | Chu kỳ đọc mẫu Realtime từ Google Sheet, tối thiểu 10 giây |
 | `FORECAST_DB` | `logs/scada_history.sqlite3` | SQLite, nên đặt đường dẫn tuyệt đối |
 | `AUTH_DB` | `logs/auth.sqlite3` | Database riêng cho tài khoản, phiên và API token |

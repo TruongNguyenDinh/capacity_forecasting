@@ -19,7 +19,6 @@ Bản thử nghiệm không thay thế dự báo đang triển khai. Mọi lỗi
 - **Node.js ≥ 22.12** và **Python ≥ 3.10**. EC2 hiện tại chạy Ubuntu 26.04, Node 22.22 và Python 3.14.
 - Kết nối HTTPS ra ngoài tới:
   - Google Sheets (SCADA realtime);
-  - logger SCADA (`SCADA_LOGGER_URL`, chỉ tải lịch sử một lần khi khởi động);
   - `previous-runs-api.open-meteo.com` (bản tin thời tiết GFS, ECMWF IFS, ICON);
   - Gmail SMTP, nếu dùng email.
 - Không cần GPU, PyTorch, hay dữ liệu huấn luyện để chạy dịch vụ.
@@ -166,7 +165,6 @@ sudo chmod 640 /etc/wind-dashboard.env && sudo chown root:winddash /etc/wind-das
 | `FORECAST_DB` | có | `/var/lib/wind-dashboard/scada_history.sqlite3` |
 | `AUTH_DB` | có | `/var/lib/wind-dashboard/auth.sqlite3` |
 | `APP_BASE_URL` | có | URL người dùng mở, ví dụ `http://EC2_IP`. Dùng cho link đặt lại mật khẩu. |
-| `SCADA_LOGGER_URL` | có | Nguồn lịch sử SCADA (tải một lần khi khởi động). |
 | `SCADA_POLL_MS` | không | Chu kỳ đọc Google Sheet. Mặc định 30000. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | không | Gmail SMTP (cần App Password). Cần để gửi email đặt lại mật khẩu hoặc báo cáo. |
 | `REPORT_EMAIL` | không | **Gửi email báo cáo đang khóa.** Chỉ đặt `REPORT_EMAIL=1` khi đã thống nhất danh sách người nhận. |
@@ -216,11 +214,11 @@ sudo journalctl -u wind-dashboard -n 100 --no-pager
 
 `/api/health` trả `ready: true` khi đã có kết quả dự báo.
 
-Lần chạy đầu cần đủ lịch sử SCADA trước khi có dự báo:
-- **10m và 1h:** cần 144 mẫu 10 phút liên tục của cả 16 turbine.
-- **1d và 1w:** cần một ngày gốc đủ dữ liệu và ít nhất 7 ngày hoàn chỉnh trong 40 ngày gần nhất.
+Hệ thống không tải lịch sử từ cloud. Lịch sử SCADA chỉ được tự tổng hợp từ các lần đọc Google Sheet. Mỗi tab dự báo chỉ mở khi đủ số mốc; trước đó tab hiện "cần …, hiện có …":
+- **10m và 1h:** cần 144 mẫu 10 phút liên tục của cả 16 turbine (khoảng 24 giờ sau lần chạy đầu).
+- **1d và 1w:** cần một ngày gốc đủ dữ liệu và ít nhất 7 ngày hoàn chỉnh trong 40 ngày gần nhất (khoảng 8 ngày sau lần chạy đầu).
 
-Hệ thống không tự lấp các mốc SCADA bị thiếu.
+Hệ thống không tự lấp các mốc SCADA bị thiếu: một mốc bị lỡ làm việc đếm 144 mẫu bắt đầu lại. Khi nâng cấp, giữ nguyên `FORECAST_DB` để không phải tích lũy lại từ đầu.
 
 ## 6. Vận hành
 
